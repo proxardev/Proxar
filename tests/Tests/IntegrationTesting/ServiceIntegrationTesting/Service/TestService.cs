@@ -294,7 +294,7 @@ public partial class TestService : ServiceBase
                 x =>
                 {
                     var serviceId = Service.CreateService<TestService2>();
-                    return Service.GetServiceProxy<TestService2Proxy>(serviceId);
+                    return Service.GetServiceProxy<TestService2ProxyClass>(serviceId);
                 }
             )
             .ToList();

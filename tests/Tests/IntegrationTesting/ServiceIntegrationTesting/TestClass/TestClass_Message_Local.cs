@@ -19,7 +19,7 @@
 using Proxar.ServiceCore;
 namespace ServiceIntegrationTesting.TestClass;
 
-public class TestClass_Message_Local : TestClass_MessageBase<TestService_Message, TestService_MessageProxy>
+public class TestClass_Message_Local : TestClass_MessageBase<TestService_Message, TestService_MessageProxyClass>
 {
 
     protected override void CreateServiceCallBack(long serviceId)

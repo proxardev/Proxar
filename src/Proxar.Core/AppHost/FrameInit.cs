@@ -26,5 +26,6 @@ internal static class FrameInit
     internal static void Init()
     {
         ServiceManager.Instance.Start();
+
     }
 }

@@ -20,7 +20,7 @@ using Proxar.ServiceCore.Interfaces;
 
 namespace ServiceIntegrationTesting.TestMessageSendAndRecevice;
 
-public class TestService_CustomReceiveMessageProxy : TestService_ReceiveMessageProxy, ICustomTestService_ReceiveMessageProxy
+public class TestService_CustomReceiveMessageProxy : TestService_ReceiveMessageProxyClass, ICustomTestService_ReceiveMessageProxy
 {
     public TestService_CustomReceiveMessageProxy(long serviceId) : base(serviceId)
     {

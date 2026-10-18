@@ -37,7 +37,7 @@ namespace MemoryLeakTests
             int args4 = int.MinValue
             )
         {
-            await this.CallMethodByProxy<TestMemoryService, TestMemoryServiceProxy>(methodName, args, args2, args3, args4);
+            await this.CallMethodByProxy<TestMemoryService, TestMemoryServiceProxyClass>(methodName, args, args2, args3, args4);
         }
 
         //[Theory]

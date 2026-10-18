@@ -49,7 +49,7 @@ internal sealed class ActorObjectPoolManager :
     public void Initialize()
     {
         TimerHelper.IntervalTimerCall(ActorThreadScope.CheckReleaseMilliTime,
-            this.CheckRelease);
+            () => this.CheckRelease());
     }
 
     public override void Dispose()

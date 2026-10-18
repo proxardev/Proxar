@@ -17,7 +17,7 @@
 
 
 using MessagePack;
-using Proxar.ServiceCore.Message;
+using Proxar.CachePool.Interfaces;
 
 namespace Proxar.ServiceCore.Interfaces;
 
@@ -29,7 +29,7 @@ namespace Proxar.ServiceCore.Interfaces;
 /// <item>编解码 <see cref="WriteTo"/> / <see cref="ReadFrom"/></item>
 /// </list>
 /// </summary>
-public interface IMessageHeader
+public interface IMessageHeader : IDisposable, IPoolable2
 {
     /// <summary>
     /// 最大槽位数
@@ -49,7 +49,7 @@ public interface IMessageHeader
     /// <summary>
     /// 写入指定槽位的值；写入 0 等价于清除该位。
     /// </summary>
-    void Set(HeaderSlot slot, long value);
+    IMessageHeader Set(HeaderSlot slot, long value);
 
     /// <summary>
     /// 将头部序列化到 writer：先写 1 字节位图（0x00 也写，保证读端无歧义），再按位图循环写入非零槽值。

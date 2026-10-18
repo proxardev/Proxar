@@ -110,7 +110,7 @@ namespace Analyzer
         public string GetServiceProxyName()
         {
             var serviceName = GetServiceName();
-            return ServiceInfo.GetProxyClassName(serviceName, "");
+            return ServiceInfo.GetProxyClassName(serviceName, "", ProxyCodeType.Class);
         }
 
         public string GetServiceProtoMethodStrName()

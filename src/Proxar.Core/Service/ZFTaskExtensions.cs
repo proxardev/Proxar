@@ -49,13 +49,13 @@ public static class ZFTaskExtensions
         try
         {
             var result = await task;
-            var header = new MessageHeader();
+            var header = MessageHeader.Rent();
             header.Set(Interfaces.HeaderSlot.Seq, msgIdx);
             Service.Send(serviceId, ProtoBase.RpcCallBack, result, header: header);
         }
         catch (Exception exception)
         {
-            var header = new MessageHeader();
+            var header = MessageHeader.Rent();
             header.Set(Interfaces.HeaderSlot.Seq, msgIdx);
             Service.Send(serviceId, ProtoBase.RpcCallbackError, exception.Message, header: header);
             throw;

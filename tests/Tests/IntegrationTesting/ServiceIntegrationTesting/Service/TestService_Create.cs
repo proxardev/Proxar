@@ -43,7 +43,7 @@ public partial class TestService_Create : ServiceBase
             )
             .ToList();
         var serviceProxys = serviceIdList
-            .Select(tarServiceId => Service.GetServiceProxy<TestServiceProxy>(tarServiceId))
+            .Select(tarServiceId => Service.GetServiceProxy<TestServiceProxyClass>(tarServiceId))
             .ToList();
         var callTaskList = serviceProxys
             .Select(

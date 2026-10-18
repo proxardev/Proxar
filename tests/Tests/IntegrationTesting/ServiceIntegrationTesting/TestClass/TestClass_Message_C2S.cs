@@ -28,7 +28,7 @@ namespace ServiceIntegrationTesting.TestClass;
 
 
 [Collection("TestExternalMessageCollection")]
-public class TestClass_Message_C2S : TestClass_MessageBase<TestService_Message, TestService_Message_ExternalProxy>
+public class TestClass_Message_C2S : TestClass_MessageBase<TestService_Message, TestService_Message_ExternalProxyClass>
 {
     protected override void OnBeforeCallMethod()
     {

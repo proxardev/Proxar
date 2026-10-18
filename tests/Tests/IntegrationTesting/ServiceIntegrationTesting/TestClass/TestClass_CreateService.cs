@@ -39,6 +39,6 @@ public class TestClass_CreateService : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService_Create, TestService_CreateProxy>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy<TestService_Create, TestService_CreateProxyClass>(methodName, args, args2, args3, args4);
     }
 }

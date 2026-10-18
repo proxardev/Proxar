@@ -25,7 +25,7 @@ namespace Proxar.ServiceCore;
 
 
 
-public static class ProxyFactory<T> where T : class, IServiceProxyBase
+public static class ProxyFactory<T> where T : IServiceProxyBase
 {
     [AllowNull]
     internal static Func<long, T> Create { get; private set; }

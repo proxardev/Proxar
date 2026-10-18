@@ -17,6 +17,8 @@
 
 
 using MessagePack;
+using Microsoft.Extensions.ObjectPool;
+using Proxar.CachePool;
 using Proxar.ServiceCore.Interfaces;
 
 namespace Proxar.ServiceCore.Message;
@@ -28,15 +30,12 @@ namespace Proxar.ServiceCore.Message;
 /// </summary>
 public class MessageHeader : IMessageHeader
 {
-    private readonly long[] _data = new long[IMessageHeader.MaxSlotCount];
+    private long[] _data;
 
     public MessageHeader()
     {
-    }
-
-    public MessageHeader(long rpcId)
-    {
-        this.Set(HeaderSlot.Seq, rpcId);
+        //_data = ArrayPool<long>.Shared.Rent(IMessageHeader.MaxSlotCount);
+        _data = new long[IMessageHeader.MaxSlotCount];
     }
 
     /// <inheritdoc/>
@@ -63,9 +62,10 @@ public class MessageHeader : IMessageHeader
     }
 
     /// <inheritdoc/>
-    public void Set(HeaderSlot slot, long value)
+    public IMessageHeader Set(HeaderSlot slot, long value)
     {
         this._data[GetIndex(slot)] = value;
+        return this;
     }
 
     /// <summary>
@@ -126,5 +126,25 @@ public class MessageHeader : IMessageHeader
                 this._data[i] = reader.ReadInt64();
             }
         }
+    }
+    private static readonly ObjectPool<MessageHeader> Pool = PoolProvider.Instance.Create<MessageHeader>();
+
+    internal static MessageHeader Rent()
+    {
+        var obj = Pool.Get();
+        Array.Clear(obj._data, 0, obj._data.Length);
+        return obj;
+    }
+
+    public void Dispose()
+    {
+        if (_data != null)
+        {
+        }
+    }
+
+    public void ReturnToPool()
+    {
+        Pool.Return(this);
     }
 }

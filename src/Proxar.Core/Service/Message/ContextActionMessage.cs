@@ -16,26 +16,52 @@
  */
 
 
+using Microsoft.Extensions.ObjectPool;
+using Proxar.CachePool;
+using Proxar.CachePool.Interfaces;
+using Proxar.ServiceSynchronizationContext;
+
 namespace Proxar.ServiceCore.Message;
 
 
-internal class ContextActionMessage : NativeServiceMessage
+internal class ContextActionMessage : NativeServiceMessage, IPoolable2, IResettable
 {
     private object? state;
     private SendOrPostCallback? sendOrPostCallback1;
     private Action? action;
+    private ISyncContextSchedule? schedule;
 
 
-    public ContextActionMessage(SendOrPostCallback sendOrPostCallback, object? state)
+    internal static ObjectPool<ContextActionMessage>? ContextActionMessagePool { get; set; } = PoolProvider.Instance.Create<ContextActionMessage>();
+
+    public ContextActionMessage()
+    {
+        this.action = null;
+        this.schedule = null!;
+
+    }
+
+    public ContextActionMessage Set(SendOrPostCallback sendOrPostCallback, object? state)
     {
         this.sendOrPostCallback1 = sendOrPostCallback;
         this.state = state;
         this.action = null;
+        this.schedule = null!;
+        return this;
     }
 
-    public ContextActionMessage(Action action)
+    public ContextActionMessage Set(Action action)
     {
+        this.schedule = null!;
         this.action = action;
+        return this;
+    }
+
+    public ContextActionMessage Set(ISyncContextSchedule schedule)
+    {
+        this.action = null;
+        this.schedule = schedule;
+        return this;
     }
 
     public void Init()
@@ -47,5 +73,32 @@ internal class ContextActionMessage : NativeServiceMessage
     {
         this.action?.Invoke();
         this.sendOrPostCallback1?.Invoke(this.state);
+        this.schedule?.RunAction();
+    }
+
+    public void ReturnToPool()
+    {
+        if (ContextActionMessagePool != null)
+        {
+            ContextActionMessagePool.Return(this);
+        }
+    }
+
+    public static ContextActionMessage Rent()
+    {
+        if (ContextActionMessagePool != null)
+        {
+            return ContextActionMessagePool.Get();
+        }
+        return new ContextActionMessage();
+    }
+
+    bool IResettable.TryReset()
+    {
+        this.state = null;
+        this.schedule = null;
+        this.sendOrPostCallback1 = null;
+        this.action = null;
+        return true;
     }
 }

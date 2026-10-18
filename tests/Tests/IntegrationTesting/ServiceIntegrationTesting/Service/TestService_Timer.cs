@@ -149,11 +149,11 @@ internal partial class TestService_Timer : ServiceBase
         var action = () =>
         {
             execCnt++;
+            execute = true;
             if (execCnt == timerCnt)
             {
                 task.SetResult();
             }
-            execute = true;
         };
         var timerIdList = RangeHelper.Range(timerCnt)
             .Select(
@@ -620,20 +620,26 @@ internal partial class TestService_Timer : ServiceBase
             .ToList();
 
         var mode = TimerClassAbstract.Current.GetMode();
-        foreach (var serviceId in serviceProxys)
+        foreach (var proxy in serviceProxys)
         {
-            serviceId.InitTimerClassAbs(mode);
+            proxy.InitTimerClassAbs(mode);
         }
         var taskList = new List<ZFTask<string>>();
-        foreach (var serviceId in serviceProxys)
+        foreach (var proxy in serviceProxys)
         {
-            var res = serviceId.CreateMulTimerAndWaitExec(timerCallCnt, delayMilliSecond);
+            var res = proxy.CreateMulTimerAndWaitExec(timerCallCnt, delayMilliSecond);
             taskList.Add(res);
         }
 
-        var resList = await ZFTaskHelper.WhenAll(taskList);
-        var errList = resList
+        var results = await ZFTaskHelper.WhenAll(taskList);
+        var errList = results
             .Where(x => x != "");
+        foreach (var res in results)
+        {
+
+            res.Should().Be("");
+
+        }
         errList.Any().Should().BeFalse();
 
         Service.CloseService(serviceIdList);

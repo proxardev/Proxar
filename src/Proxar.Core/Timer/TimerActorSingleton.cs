@@ -65,9 +65,9 @@ public class TimerActorSingleton : ActorSingleton<TimerActorSingleton>, ITimerOb
 
 
     /// <inheritdoc/>
-    public async ZFTask Delay(long milliSecond)
+    public ZFTask Delay(long milliSecond)
     {
-        await timer!.Delay(milliSecond);
+        return timer!.Delay(milliSecond);
     }
 
 

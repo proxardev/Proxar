@@ -16,6 +16,8 @@
  */
 
 
+using Proxar.ServiceCore.Interfaces;
+
 namespace Proxar.Threading;
 
 internal sealed class SpinLockScope
@@ -56,6 +58,23 @@ internal sealed class SpinLockScope
         }
     }
 
+    public T Execute<T>(IAction<T> action)
+    {
+        bool lockTaken = false;
+        try
+        {
+            _spinlock.Enter(ref lockTaken);
+            return action.Execute();
+        }
+        finally
+        {
+            if (lockTaken)
+            {
+                _spinlock.Exit(false);
+            }
+        }
+    }
+
     public void Execute<T>(Action<T> action, T args)
     {
         bool lockTaken = false;
@@ -72,7 +91,6 @@ internal sealed class SpinLockScope
             }
         }
     }
-
     public bool Execute<T>(Func<T, bool> action, T args)
     {
         bool lockTaken = false;
@@ -80,6 +98,23 @@ internal sealed class SpinLockScope
         {
             _spinlock.Enter(ref lockTaken);
             return action(args);
+        }
+        finally
+        {
+            if (lockTaken)
+            {
+                _spinlock.Exit(false);
+            }
+        }
+    }
+
+    public bool Execute<T, T2>(Func<T, T2, bool> action, T args, T2 args2)
+    {
+        bool lockTaken = false;
+        try
+        {
+            _spinlock.Enter(ref lockTaken);
+            return action(args, args2);
         }
         finally
         {

@@ -97,7 +97,7 @@ using System.Runtime.CompilerServices;
         return (methods.Any(), code);
     }
 
-    public static string GenerateProxyConstructionMethod(string proxyClassName, bool withBaseClass)
+    public static string GenerateProxyClassConstructionMethod(string proxyClassName, bool withBaseClass)
     {
         var baseClassConstructionStr = ":base(serviceId)";
         var baseClassConstructionStr2 = ":base(serviceId, messageInvoker)";
@@ -131,31 +131,66 @@ using System.Runtime.CompilerServices;
         return method;
     }
 
+    public static string GenerateProxyStructConstructionMethod(string proxyName)
+    {
+        var method = $@"
+
+    /// <summary>
+    /// 使用指定的服务 ID 初始化 <see cref=""{proxyName}""/> 的新实例。
+    /// 消息发送器将使用 <see cref=""Service.MessageInvoker""/> 的默认实例。
+    /// </summary>
+    /// <remarks>
+    /// </remarks>
+    /// <param name=""serviceId"">目标服务的唯一标识符。</param>
+    public {proxyName}(long serviceId)
+    {{
+        this.ServiceId = serviceId;
+    }}
+
+    /// <summary>
+    /// 使用指定的服务 ID 和自定义 <see cref=""IMessageInvoker""/> 初始化 <see cref=""{proxyName}""/> 的新实例。
+    /// </summary>
+    /// <param name=""serviceId"">目标服务的唯一标识符。</param>
+    /// <param name=""messageInvoker"">用于发送消息的自定义调用器。</param>
+    public {proxyName}(long serviceId, IMessageInvoker messageInvoker)
+    {{
+        this.ServiceId = serviceId;
+        this.messageInvoker = messageInvoker;
+    }}
+";
+        return method;
+    }
+
     public static string GenerateProxyConstructionMethod(ServiceInfo serviceInfo, ServiceProxyGenerationOptions serviceProxyGenerationOptions)
     {
         if (serviceInfo.IsServiceBaseClass())
         {
             return "";
         }
-        var proxyClassName = serviceInfo.GetProxyClassName(serviceProxyGenerationOptions.Prefix);
+        var proxyClassName = serviceInfo.GetProxyName(serviceProxyGenerationOptions);
 
-        return GenerateProxyConstructionMethod(proxyClassName, true);
+        return GenerateProxyClassConstructionMethod(proxyClassName, true);
     }
 
-    public static string GenerateProxyRegister(ServiceInfo serviceInfo, ServiceProxyGenerationOptions serviceProxyGenerationOptions)
+    public static string GenerateProxyRegister(ServiceInfo serviceInfo, ServiceProxyGenerationOptions serviceProxyGenerationOptions, string createActionName = "Create2")
     {
         if (serviceInfo.IsServiceBaseClass())
         {
             return "";
         }
-        var proxyClassName = serviceInfo.GetProxyClassName(serviceProxyGenerationOptions.Prefix);
+        return ForceGenerateProxyRegister(serviceInfo, serviceProxyGenerationOptions, createActionName);
+    }
+
+    private static string ForceGenerateProxyRegister(ServiceInfo serviceInfo, ServiceProxyGenerationOptions serviceProxyGenerationOptions, string createActionName = "Create2")
+    {
+        var proxyName = serviceInfo.GetProxyName(serviceProxyGenerationOptions);
 
         var method = $@"
     [ModuleInitializer]
-    internal static void {proxyClassName}Register()
+    internal static void {proxyName}Register()
     {{
-        ProxyFactory<{proxyClassName}>.Register(Create2);
-        ProxyFactory<{proxyClassName}>.RegisterCreateWithInvoker(Create2);
+        ProxyFactory<{proxyName}>.Register({createActionName});
+        ProxyFactory<{proxyName}>.RegisterCreateWithInvoker({createActionName});
     }}
 ";
         return method;
@@ -178,28 +213,47 @@ using System.Runtime.CompilerServices;
         {
             return "";
         }
-        var proxyClassName = serviceInfo.GetProxyClassName(serviceProxyGenerationOptions.Prefix);
+        var proxyName = serviceInfo.GetProxyName(serviceProxyGenerationOptions);
         var method = $@"
 
 
     public new static {serviceProxyGenerationOptions.BaseInterfaceName} Create(long serviceId)
     {{
-        return new {proxyClassName}(serviceId);
+        return new {proxyName}(serviceId);
     }}
 
     public new static {serviceProxyGenerationOptions.BaseInterfaceName} Create(long serviceId, IMessageInvoker messageInvoker)
     {{
-        return new {proxyClassName}(serviceId, messageInvoker);
+        return new {proxyName}(serviceId, messageInvoker);
     }}
 
-    private static {proxyClassName} Create2(long serviceId)
+    private static {proxyName} Create2(long serviceId)
     {{
-        return new {proxyClassName}(serviceId);
+        return new {proxyName}(serviceId);
     }}
 
-    private static {proxyClassName} Create2(long serviceId, IMessageInvoker messageInvoker)
+    private static {proxyName} Create2(long serviceId, IMessageInvoker messageInvoker)
     {{
-        return new {proxyClassName}(serviceId, messageInvoker);
+        return new {proxyName}(serviceId, messageInvoker);
+    }}
+";
+        return method;
+    }
+
+    public static string GenerateProxyStructCreateMethod(ServiceInfo serviceInfo, ServiceProxyGenerationOptions serviceProxyGenerationOptions)
+    {
+        var proxyName = serviceInfo.GetProxyName(serviceProxyGenerationOptions);
+        var method = $@"
+
+
+    public static {proxyName} Create(long serviceId)
+    {{
+        return new {proxyName}(serviceId);
+    }}
+
+    public static {proxyName} Create(long serviceId, IMessageInvoker messageInvoker)
+    {{
+        return new {proxyName}(serviceId, messageInvoker);
     }}
 ";
         return method;
@@ -252,7 +306,9 @@ using System.Runtime.CompilerServices;
             .ToList();
         var proxyMethod = string.Join("", methods.Select(x => MakeServiceDispathMethodProxy(className, x, serviceProxyGenerationOptions: proxyOption)));
 
-        var proxyClassName = serviceInfo.GetProxyClassName(proxyOption.Prefix);
+        proxyOption.ProxyCodeType = ProxyCodeType.Class;
+
+        var proxyClassName = serviceInfo.GetProxyName(proxyOption);
 
         var inheritClassName = GenerateInheritClassName(serviceInfo, proxyOption);
 
@@ -293,6 +349,56 @@ using System.Runtime.CompilerServices;
 
 
 ";
+
+        proxyOption.ProxyCodeType = ProxyCodeType.Struct;
+
+        proxyIntfDeclaration = $@"
+{proxyIntfDeclaration}
+
+{accessibility} partial struct {serviceInfo.GetProxyName(proxyOption)}:{proxyOption.GetInterfaceName(serviceInfo)}
+{{
+#pragma warning disable CS0108
+    /// <summary>
+    /// 服务代理的唯一标识符，用于在系统中区分不同的代理类。
+    /// </summary>
+    /// <remarks>
+    /// 在外部代理中有效，内部代理中，只是一个占位字段。
+    /// </remarks>
+    public const  long ProxyId = {serviceInfo.GetProxyId(proxyOption.ModuleExternalProxyPreId)};
+#pragma warning restore CS0108
+
+    /// <inheritdoc/>
+    public long ServiceId {{ get; }}
+
+    /// <inheritdoc/>
+    public IMessageInvoker MessageInvoker => messageInvoker;
+
+    private IMessageInvoker messageInvoker {{ get; }} = null!;
+
+    private ISecretService SecretService => Proxar.ServiceCore.SecretService.Instance;
+
+    public long GetServiceId()
+    {{
+        return this.ServiceId;
+    }}
+
+{GenerateProxyStructConstructionMethod(serviceInfo.GetProxyName(proxyOption))}
+
+
+{ForceGenerateProxyRegister(serviceInfo, proxyOption, "Create")}
+
+
+{GenerateProxyStructCreateMethod(serviceInfo, proxyOption)}
+
+{proxyMethod}
+
+{spacialServiceProxyInfo}
+
+}}
+
+
+
+";
         return proxyIntfDeclaration;
     }
 
@@ -321,7 +427,7 @@ using System.Runtime.CompilerServices;
         var accessibility = serviceInfo.GetAccessibilityType();
         var proxyMethod = string.Join("", serviceInfo.GetProtoMethodSymbols().Select(x => MakeServiceDispathMethodProxy(className, x)));
 
-        var proxyClassName = serviceInfo.GetProxyClassName(serviceProxyGenerationOptions.Prefix);
+        var proxyClassName = serviceInfo.GetProxyName(serviceProxyGenerationOptions);
         var baseProxyClassName = serviceInfo.GetDirectParentProxyClassName(serviceProxyGenerationOptions.Prefix);
 
         var inheritClassName = GenerateInheritClassName(serviceInfo, serviceProxyGenerationOptions);

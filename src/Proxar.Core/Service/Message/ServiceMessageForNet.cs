@@ -142,5 +142,6 @@ public class ServiceMessageForNet : AbstractServiceMessage, INetMessage
             this.payloadBuffer.Dispose();
             this.payloadBuffer = null;
         }
+        base.Dispose();
     }
 }

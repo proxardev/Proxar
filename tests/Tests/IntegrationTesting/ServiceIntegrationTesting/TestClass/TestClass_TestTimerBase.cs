@@ -33,7 +33,7 @@ public abstract class TestClass_TestTimerBase : TestClassBase
     [InlineData(nameof(TestService_TimerProxy.LoopDelay_ExecuteAfterDelay), 1)]
     [InlineData(nameof(TestService_TimerProxy.LoopDelay_ExecuteAfterDelay), 5)]
 
-    [InlineData(nameof(TestService_TimerProxy.TimerCallBack_CallBackSucc), -1, 10)]
+    [InlineData(nameof(TestService_TimerProxy.TimerCallBack_CallBackSucc), -1, 1)]
     [InlineData(nameof(TestService_TimerProxy.TimerCallBack_CallBackSucc), 0, 10)]
     [InlineData(nameof(TestService_TimerProxy.TimerCallBack_CallBackSucc), 1, 10)]
     [InlineData(nameof(TestService_TimerProxy.TimerCallBack_CallBackSucc), 10, 10)]
@@ -73,6 +73,6 @@ public abstract class TestClass_TestTimerBase : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService_Timer, TestService_TimerProxy>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy<TestService_Timer, TestService_TimerProxyClass>(methodName, args, args2, args3, args4);
     }
 }

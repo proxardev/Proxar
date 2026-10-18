@@ -49,6 +49,17 @@ public abstract class PayloadServiceMessage : AbstractServiceMessage, IBufferWri
     {
     }
 
+    protected override void ResetForPool()
+    {
+        isSerializeArgs = false;
+        writtenCount = 0;
+        var oldMemoryOwner = this.localMemoryOwner;
+        this.localMemoryOwner = null;
+        oldMemoryOwner?.Dispose();
+
+        base.ResetForPool();
+    }
+
     /// <summary>
     /// 初始化 <see cref="PayloadServiceMessage"/> 类的新实例，并指定外部提供的内存和已写入的大小。
     /// </summary>
@@ -111,6 +122,7 @@ public abstract class PayloadServiceMessage : AbstractServiceMessage, IBufferWri
             this.localMemoryOwner = null;
             oldMemoryOwner.Dispose();
         }
+        base.Dispose();
     }
 
 

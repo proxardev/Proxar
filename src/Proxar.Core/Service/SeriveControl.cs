@@ -118,8 +118,7 @@ public static partial class Service
     /// <typeparam name="T">代理接口类型，必须实现 <see cref="IServiceProxy"/>。</typeparam>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <returns>强类型代理实例。</returns>
-    public static T GetServiceProxy<T>(long serviceId)
-        where T : class, IServiceProxy
+    public static T GetServiceProxy<T>(long serviceId) where T : IServiceProxy
     {
         var create = ProxyFactory<T>.Create;
         if (create == null)
@@ -203,7 +202,7 @@ public static partial class Service
         var serviceId = reader.ReadInt64();
         var mesSeq = reader.ReadInt64();
         var proto = reader.ReadInt32();
-        var header = new MessageHeader();
+        var header = MessageHeader.Rent();
         header.ReadFrom(ref reader);
         return (serviceId, mesSeq, proto, header);
     }

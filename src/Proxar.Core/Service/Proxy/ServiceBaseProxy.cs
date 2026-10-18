@@ -26,13 +26,12 @@ namespace Proxar.ServiceCore;
 /// <remarks>
 /// 源生成器会为每个服务生成一个继承自此类的具体代理类型。
 /// </remarks>
-public partial class ServiceBaseProxy : IServiceProxy
+public partial class ServiceBaseProxyClass : IServiceProxy
 {
     protected ISecretService SecretService => ServiceCore.SecretService.Instance;
 
     /// <inheritdoc/>
-    public long ServiceId
-    { get; }
+    public long ServiceId { get; }
 
     /// <inheritdoc/>
     public IMessageInvoker MessageInvoker => messageInvoker;
@@ -46,7 +45,7 @@ public partial class ServiceBaseProxy : IServiceProxy
     /// <remarks>
     /// </remarks>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
-    public ServiceBaseProxy(long serviceId)
+    public ServiceBaseProxyClass(long serviceId)
     {
         this.ServiceId = serviceId;
     }
@@ -56,7 +55,7 @@ public partial class ServiceBaseProxy : IServiceProxy
     /// </summary>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <param name="messageInvoker">用于发送消息的自定义调用器。</param>
-    public ServiceBaseProxy(long serviceId, IMessageInvoker messageInvoker) : this(serviceId)
+    public ServiceBaseProxyClass(long serviceId, IMessageInvoker messageInvoker) : this(serviceId)
     {
         this.messageInvoker = messageInvoker;
     }
@@ -70,7 +69,7 @@ public partial class ServiceBaseProxy : IServiceProxy
     /// <inheritdoc/>
     public static IServiceProxy Create(long serviceId)
     {
-        return new ServiceBaseProxy(serviceId);
+        return new ServiceBaseProxyClass(serviceId);
     }
 
     /// <inheritdoc/>
@@ -80,20 +79,20 @@ public partial class ServiceBaseProxy : IServiceProxy
     }
 
     /// <inheritdoc/>
-    private static ServiceBaseProxy Create2(long serviceId)
+    private static ServiceBaseProxyClass Create2(long serviceId)
     {
-        return new ServiceBaseProxy(serviceId);
+        return new ServiceBaseProxyClass(serviceId);
     }
 
     /// <inheritdoc/>
-    private static ServiceBaseProxy Create2(long serviceId, IMessageInvoker messageInvoker)
+    private static ServiceBaseProxyClass Create2(long serviceId, IMessageInvoker messageInvoker)
     {
         throw new NotImplementedException();
     }
 
-    static ServiceBaseProxy()
+    static ServiceBaseProxyClass()
     {
-        ProxyFactory<ServiceBaseProxy>.Register(Create2);
-        ProxyFactory<ServiceBaseProxy>.RegisterCreateWithInvoker(Create2);
+        ProxyFactory<ServiceBaseProxyClass>.Register(Create2);
+        ProxyFactory<ServiceBaseProxyClass>.RegisterCreateWithInvoker(Create2);
     }
 }

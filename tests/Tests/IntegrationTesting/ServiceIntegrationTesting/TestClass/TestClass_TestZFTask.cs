@@ -72,6 +72,6 @@ public class TestClass_TestZFTask : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService_ZFTask, TestService_ZFTaskProxy>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy<TestService_ZFTask, TestService_ZFTaskProxyClass>(methodName, args, args2, args3, args4);
     }
 }

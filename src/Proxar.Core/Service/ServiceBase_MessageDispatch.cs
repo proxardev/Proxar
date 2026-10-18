@@ -16,7 +16,7 @@
  */
 
 
-using Proxar.Core.Extensions;
+using Proxar.CachePool.Interfaces;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
 using Proxar.Tasks;
@@ -56,7 +56,7 @@ public abstract partial class ServiceBase
 
     internal IPendingTable? PopPenddingTableByMsgSeq(long msgSeq)
     {
-        var table = mesSeq2penddingTable!.Get(msgSeq);
+        var table = mesSeq2penddingTable!.GetValueOrDefault(msgSeq);
 
         mesSeq2penddingTable.Remove(msgSeq);
         return table;
@@ -115,7 +115,14 @@ public abstract partial class ServiceBase
         }
         finally
         {
-            this.curMessage!.Dispose();
+            if (this.curMessage is IPoolable2 poolable)
+            {
+                poolable.ReturnToPool();
+            }
+            else
+            {
+                this.curMessage!.Dispose();
+            }
             this.curMessage = default;
             this.curMsgSourceServiceId = 0;
             this.curMsgSeq = 0;
@@ -137,7 +144,7 @@ public abstract partial class ServiceBase
         {
             return;
         }
-        var header = new MessageHeader();
+        var header = MessageHeader.Rent();
         header.Set(HeaderSlot.Seq, this.curMsgSeq);
         Service.Send(this.curMsgSourceServiceId, ProtoBase.RpcCallbackError, exception.Message, header: header);
     }
@@ -341,7 +348,7 @@ public abstract partial class ServiceBase
         {
             return;
         }
-        var header = new MessageHeader();
+        var header = MessageHeader.Rent();
         header.Set(HeaderSlot.Seq, msgSeq);
         Service.Send(targetServiceId, ProtoBase.RpcCallBack, result, header: header);
 
@@ -381,7 +388,7 @@ public abstract partial class ServiceBase
         {
             return;
         }
-        var header = new MessageHeader();
+        var header = MessageHeader.Rent();
         header.Set(HeaderSlot.Seq, msgSeq);
         Service.SendRaw(targetServiceId, ProtoBase.RpcCallBack, result, header: header);
 

@@ -15,69 +15,64 @@
  * limitations under the License.
  */
 
+using Microsoft.Extensions.ObjectPool;
+using Proxar.CachePool;
+using Proxar.CachePool.Interfaces;
+using Proxar.Timer.Extensions;
 
-using HWT;
 namespace Proxar.Timer;
 
-internal class TimerTaskObject : BaseObject, TimerTask
+internal class TimerTaskObject : TimerTaskObjectBase, IResettable, IPoolable2
 {
-    private long id;
-    private Action? action;
-    private Action<long>? onInvoke;
-    private bool cancel = false;
-    private bool clearInfo = true;
+    protected Action? action;
 
-    public TimerTaskObject(long id, Action action, Action<long> onInvoke,
-        bool runClearInfo = true) : base()
+    private static readonly ObjectPool<TimerTaskObject> Pool = PoolProvider.Instance.Create<TimerTaskObject>();
+    internal static TimerTaskObject Rent()
     {
-        this.id = id;
+        return Pool.Get();
+    }
+
+    public bool TryReset()
+    {
+        this.Reset();
+        return true;
+    }
+
+    public void ReturnToPool()
+    {
+        Pool.Return(this);
+    }
+
+    public TimerTaskObject Init(long id, Action action, Action<long>? onInvoke, bool runClearInfo = true)
+    {
         this.action = action;
-        this.onInvoke = onInvoke;
-        this.clearInfo = runClearInfo;
+        base.Init(id, onInvoke, runClearInfo);
+        return this;
     }
 
-    public void Run(HWT.Timeout timeout)
+    protected override void Run2()
     {
-        var synchronizationContext = this.GetSynchronization();
-        if (synchronizationContext == null)
-        {
-            this.Run2();
-            return;
-        }
-        synchronizationContext.Post(this.Run2);
-    }
-
-    public void Run2()
-    {
-        if (cancel)
-        {
-            return;
-        }
         var action = this.action;
-        var onInvoke = this.onInvoke;
+        var onBeforeInvoke = this.onBeforeInvoke;
         if (this.clearInfo)
         {
             this.action = null;
-            this.onInvoke = null;
+            this.onBeforeInvoke = null;
         }
-        var id = this.id;
-        onInvoke?.Invoke(id);
-        if (action == null)
+
+        if (cancel)
         {
+            this.CheckReturnOrDispose();
             return;
         }
-        action.Invoke();
+        var id = this.id;
+        onBeforeInvoke?.Invoke(id);
+        action?.Invoke();
+
     }
 
-    public void Cancel()
+    protected override void OnCancel()
     {
-        this.cancel = true;
         this.action = null;
-        this.onInvoke = null;
-    }
-
-    public bool IsCancel()
-    {
-        return this.cancel;
     }
 }

@@ -16,7 +16,6 @@
  */
 
 
-using Proxar.Core.Extensions;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.Tasks;
 namespace Proxar.ServiceCore;
@@ -38,7 +37,7 @@ internal sealed class PendingTable<T> : IPendingTable
 
     public bool TrySet(long session, IServiceMessage msg)
     {
-        var vts = _map!.Get(session);
+        var vts = _map!.GetValueOrDefault(session);
         _map.Remove(session);
         if (vts != null)
         {
@@ -51,7 +50,7 @@ internal sealed class PendingTable<T> : IPendingTable
     }
     public bool TrySetException(long session, Exception exception)
     {
-        var vts = _map!.Get(session);
+        var vts = _map!.GetValueOrDefault(session);
         _map.Remove(session);
         if (vts != null)
         {
@@ -64,14 +63,14 @@ internal sealed class PendingTable<T> : IPendingTable
 
     public ZFTask<T>? PopPendingResultTask(long session)
     {
-        var ts = _map!.Get(session);
+        var ts = _map!.GetValueOrDefault(session);
         _map.Remove(session);
         return ts;
     }
 
     public void SetResult(long msgSeq, IServiceMessage msg)
     {
-        var task = _map!.Get(msgSeq);
+        var task = _map!.GetValueOrDefault(msgSeq);
         _map.Remove(msgSeq);
         if (task == null)
         {
@@ -83,7 +82,7 @@ internal sealed class PendingTable<T> : IPendingTable
 
     public void SetException(long msgSeq, IServiceMessage msg)
     {
-        var task = _map!.Get(msgSeq);
+        var task = _map!.GetValueOrDefault(msgSeq);
         _map.Remove(msgSeq);
         if (task == null)
         {

@@ -176,8 +176,11 @@ namespace ZFSourceGenerator
             }
             deserializerFunc = MakeDeserializeFunc(templateTypes, parameters);
             var MessageClass = $@"
-internal class UniversaltServiceMessage{genericTypeStatement} : PayloadServiceMessage
+internal class UniversaltServiceMessage{genericTypeStatement} : PayloadServiceMessage, IPoolable2, IResettable
 {{
+
+    internal static readonly ObjectPool<UniversaltServiceMessage{genericTypeStatement}> Pool = PoolProvider.Instance.Create<UniversaltServiceMessage{genericTypeStatement}>();
+
 {fieldDeclaration}
 
     public void SetArgs({setArgsFuncArgs})
@@ -189,6 +192,17 @@ internal class UniversaltServiceMessage{genericTypeStatement} : PayloadServiceMe
     {{
         this.SetIsSerializeArgs();
         {serializerString}
+    }}
+
+    public bool TryReset()
+    {{
+        ResetForPool();
+        return true;
+    }}
+
+    public void ReturnToPool()
+    {{
+        Pool.Return(this);
     }}
 
 {deserializerFunc}
@@ -274,6 +288,9 @@ using System.Buffers;
 namespace Proxar.ServiceCore;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
+using Proxar.CachePool.Interfaces;
+using Proxar.CachePool;
+using Microsoft.Extensions.ObjectPool;
 
 {funcBody}
 

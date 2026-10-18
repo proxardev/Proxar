@@ -31,6 +31,5 @@ internal class IntergrationTestResultActorSingleton :
 
     public override void Dispose()
     {
-        throw new NotImplementedException();
     }
 }

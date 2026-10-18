@@ -30,8 +30,8 @@ internal class Program
             {
                 hostCluster.AddServiceGroupStartAction(async serviceId =>
                 {
-                    var testServiceId = Service.CreateService<DelayTimerService>();
-                    var proxy = Service.GetServiceProxy<DelayTimerServiceProxy>(testServiceId);
+                    var testServiceId = Service.CreateService<TestService>();
+                    var proxy = Service.GetServiceProxy<TestServiceProxy>(testServiceId);
                     proxy.LoopTimerCall();
                 });
             })

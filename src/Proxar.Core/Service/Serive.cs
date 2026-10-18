@@ -108,7 +108,7 @@ public static partial class Service
     // TODO 限制外部使用
     public static void Response<T>(long serviceId, long rpcId, T result)
     {
-        var header = new MessageHeader(rpcId);
+        var header = MessageHeader.Rent().Set(HeaderSlot.Seq, rpcId);
         Service.Send(serviceId, ProtoBase.RpcCallBack, result, header: header);
     }
 }

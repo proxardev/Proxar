@@ -78,7 +78,7 @@ public sealed class ActorSynchronizationContext : AbstractSynchronizationContext
         {
             return;
         }
-        var msg = new ContextActionMessage(d, state);
+        var msg = ContextActionMessage.Rent().Set(d, state);
         msg.Init();
         service.PushMessage(msg);
     }
@@ -94,7 +94,19 @@ public sealed class ActorSynchronizationContext : AbstractSynchronizationContext
         {
             return;
         }
-        var msg = new ContextActionMessage(action);
+        var msg = ContextActionMessage.Rent().Set(action);
+        msg.Init();
+        service.PushMessage(msg);
+    }
+
+    internal override void Post(ISyncContextSchedule syncContextSchedule)
+    {
+        var service = this.attachedService;
+        if (service == null)
+        {
+            return;
+        }
+        var msg = ContextActionMessage.Rent().Set(syncContextSchedule);
         msg.Init();
         service.PushMessage(msg);
     }

@@ -87,7 +87,7 @@ namespace ZFSourceGenerator
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
             var setMsgArgsStatement = MakeMessageSetArgsStatement(argsList);
             var body = $@"
-        var msg = new UniversaltServiceMessage{genericTypeStatement}();
+        var msg = UniversaltServiceMessage{genericTypeStatement}.Pool.Get();
         msg.SetHeadData({fromServiceId}, serviceId, {msgSeq}, proto, header);
         {setMsgArgsStatement}
 {this.MakeCheckSerializeStatement(argsTemplateList, checkSerialize)};
@@ -360,7 +360,7 @@ using Proxar.ServiceCore.Interfaces;
 namespace Proxar.ServiceCore;
 
 
-internal partial class SecretService
+public partial class SecretService
 {{
 
 {sendBody}

@@ -22,6 +22,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Proxar.Abstractions.Service;
 using Proxar.Abstractions.Service.Interfaces;
 using Proxar.ServiceCore;
+using ServiceDispatchMethodGenerator;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -147,21 +148,21 @@ namespace Analyzer
 
         public string GetDirectParentProxyClassName(string mark)
         {
-            return GetProxyClassName(ServiceClassSymbol.BaseType.Name, mark);
+            return GetProxyClassName(ServiceClassSymbol.BaseType.Name, mark, ProxyCodeType.Class);
         }
 
-        public string GetProxyClassName(string mark)
+        public string GetProxyName(ServiceProxyGenerationOptions options)
         {
-            return GetProxyClassName(ServiceClassSymbol.Name, mark);
+            return GetProxyClassName(ServiceClassSymbol.Name, options.Prefix, options.ProxyCodeType);
         }
 
-        public static string GetProxyClassName(string className, string mark)
+        public static string GetProxyClassName(string className, string mark, ProxyCodeType proxyCodeType)
         {
             if (mark.Count() != 0)
             {
-                return $"{className}_{mark}Proxy";
+                return $"{className}_{mark}Proxy{proxyCodeType.Mark()}";
             }
-            return $"{className}Proxy";
+            return $"{className}Proxy{proxyCodeType.Mark()}";
         }
 
         public string GetInterfaceName()

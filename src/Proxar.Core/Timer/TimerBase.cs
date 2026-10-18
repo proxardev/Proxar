@@ -16,13 +16,14 @@
  */
 
 
+using HWT;
 using Proxar.IdGenerator.Interfaces;
 using Proxar.ServiceSynchronizationContext;
 using Proxar.Tasks;
+using Proxar.Timer.Extensions;
 using Proxar.Timer.Interfaces;
 using Proxar.Utilities;
 namespace Proxar.Timer;
-
 
 /// <remarks>
 /// 提供基于 <see cref="ITimerObject"/> 的定时器管理基类，支持延迟移除和批量清理。
@@ -30,20 +31,22 @@ namespace Proxar.Timer;
 public class TimerBase : BaseObject, ITimerObject
 {
     private IIdGenerator<long> timerIdGenerator;
-    private Dictionary<long, TimerTaskObject> timerDict = new Dictionary<long, TimerTaskObject>();
-    private Dictionary<long, HWT.Timeout> timeoutDict = new Dictionary<long, HWT.Timeout>();
+    private Dictionary<long, IProxarTimerTask> timerDict = new Dictionary<long, IProxarTimerTask>();
+    private Dictionary<long, IProxarTimerTask> waitCancelTimerDict = new Dictionary<long, IProxarTimerTask>();
+    private Dictionary<long, long> timeoutIdMaps = new Dictionary<long, long>();
     private Queue<long> waitRemoveTimerIdQueue = new Queue<long>();
     private bool delayRemoveOnCancel = false;
     private bool registerDelayRemoveAction = false;
     private int delayRemovePerCallRemoveCount = 5;
+    private Action<long> RemoveTimerCache;
 
     /// <summary>
     /// 初始化 <see cref="TimerBase"/> 类的新实例，使用默认配置。
     /// </summary>
-    public TimerBase()
-        : base()
+    public TimerBase() : base()
     {
         this.timerIdGenerator = GetTimerIdGenerator();
+        this.RemoveTimerCache = this.RemoveTimer;
     }
 
     /// <summary>
@@ -67,20 +70,42 @@ public class TimerBase : BaseObject, ITimerObject
         return synchronizationContext.GetTimerIdGenerator();
     }
 
-    private HWT.Timeout TimerCall(long milliSecond, TimerTaskObject timer, bool clearInfo = true)
+    private long TimerCall(long milliSecond, TimerTask timer, bool clearInfo = true)
     {
         Proxar.ServiceCore.Dispatch.DispatchStats.OnTimerRegister(); // [STATS]
         var hashedWheelTimer = TimerManager.Instance.GetHashedWheelTimer();
         return hashedWheelTimer.NewTimeout(timer, TimeSpan.FromMilliseconds(milliSecond));
     }
 
-    private long TimerCall(long milliSecond, Action action, bool runClearInfo)
+    private void CancelTimeout(long timeoutId, TimerTask timerTask, Action<long, TimerTask, bool> cancelResultInvoke)
+    {
+        var hashedWheelTimer = TimerManager.Instance.GetHashedWheelTimer();
+        hashedWheelTimer.TryCancel(timeoutId, timerTask, cancelResultInvoke);
+    }
+
+    private long TimerCall(long milliSecond, ZFTask task)
     {
         var id = timerIdGenerator.NewId();
-        var timer = new TimerTaskObject(id, action, this.RemoveTimer, runClearInfo);
-        var timeout = this.TimerCall(milliSecond, timer);
+        var timer = TimerTaskObject2<ZFTask>.Rent().Init(id, task, FinishTask, this.RemoveTimerCache, true);
+        var timeoutId = this.TimerCall(milliSecond, timer);
         this.timerDict[id] = timer;
-        this.timeoutDict[id] = timeout;
+        this.timeoutIdMaps[id] = timeoutId;
+        return id;
+    }
+
+    private static void FinishTask(ZFTask task)
+    {
+        task.SetResult();
+    }
+
+    private long TimerCall(long milliSecond, Action action, bool runClearInfo, bool removeTimer = true)
+    {
+        var id = timerIdGenerator.NewId();
+        var removeTimerFunc = removeTimer ? this.RemoveTimerCache : null;
+        var timer = TimerTaskObject.Rent().Init(id, action, removeTimerFunc, runClearInfo);
+        var timeoutId = this.TimerCall(milliSecond, timer);
+        this.timerDict[id] = timer;
+        this.timeoutIdMaps[id] = timeoutId;
         return id;
     }
 
@@ -105,19 +130,22 @@ public class TimerBase : BaseObject, ITimerObject
     public long IntervalTimerCall(long milliSecond, Action action)
     {
         long id = 0;
-        TimerTaskObject timer = null!;
+        IProxarTimerTask timer = null!;
         var nextCallTime = TimeHelper.GetMSSecond() + milliSecond;
         var action2 = () =>
         {
+            this.RemoveTimer(id, recycle: false);
             nextCallTime += milliSecond;
             var next = Math.Max(0, nextCallTime - TimeHelper.GetMSSecond());
             var timeout = this.TimerCall(next, timer);
+
+
             this.timerDict.Add(id, timer!);
-            this.timeoutDict[id] = timeout;
+            this.timeoutIdMaps[id] = timeout;
 
             action.Invoke();
         };
-        id = this.TimerCall(milliSecond, action2, false);
+        id = this.TimerCall(milliSecond, action2, false, removeTimer: false);
         timer = this.timerDict[id];
         return id;
     }
@@ -133,15 +161,11 @@ public class TimerBase : BaseObject, ITimerObject
     }
 
     /// <inheritdoc/>
-    public async ZFTask Delay(long milliSecond)
+    public ZFTask Delay(long milliSecond)
     {
         var ts = ZFTask.CreateZFTask();
-        var func = () =>
-        {
-            ts.SetResult();
-        };
-        this.TimerCall(milliSecond, func);
-        await ts;
+        this.TimerCall(milliSecond, ts);
+        return ts;
     }
 
     private async Task DelayAction(int milliSecond, ZFTask ts)
@@ -154,32 +178,33 @@ public class TimerBase : BaseObject, ITimerObject
 
     private void RemoveTimer(long id)
     {
+        this.RemoveTimer(id, true);
+    }
+
+    private void RemoveTimer(long id, bool recycle)
+    {
+        var timer = this.timerDict.GetValueOrDefault(id);
         this.timerDict.Remove(id);
-        this.timeoutDict.Remove(id);
+        this.timeoutIdMaps.Remove(id);
+        if (recycle)
+        {
+            timer?.CheckReturnOrDispose();
+        }
     }
 
 
     /// <inheritdoc/>
     public void CancelTimer(long id)
     {
-        if (!this.timerDict.ContainsKey(id))
+        if (!this.timerDict.TryGetValue(id, out var timer))
         {
             return;
         }
-        var timer = this.timerDict[id];
+        var timeoutId = this.timeoutIdMaps[id];
         timer.Cancel();
         this.timerDict.Remove(id);
-
-        //remove
-        if (!this.delayRemoveOnCancel)
-        {
-            this.timeoutDict[id].Cancel();
-            this.timeoutDict.Remove(id);
-            return;
-        }
-        // daley remove
-        this.waitRemoveTimerIdQueue.Enqueue(id);
-        this.RegisterDelayRemove();
+        this.timeoutIdMaps.Remove(id);
+        this.CancelTimeout(timeoutId, timer, IProxarTimerTaskExtensions.CancelTimerCallBackDelegateCache);
     }
 
 
@@ -187,7 +212,7 @@ public class TimerBase : BaseObject, ITimerObject
     public void CancelAllTimer()
     {
         var timerInfo = this.timerDict;
-        this.timerDict = new Dictionary<long, TimerTaskObject>();
+        this.timerDict = new Dictionary<long, IProxarTimerTask>();
         if (!this.delayRemoveOnCancel)
         {
             this.CancelAllTimerAndImmediatelyRemove(timerInfo);
@@ -198,23 +223,25 @@ public class TimerBase : BaseObject, ITimerObject
         }
     }
 
-    private void CancelAllTimerAndImmediatelyRemove(Dictionary<long, TimerTaskObject> timerInfo)
+    private void CancelAllTimerAndImmediatelyRemove(Dictionary<long, IProxarTimerTask> timerInfo)
     {
         foreach (var (id, timer) in timerInfo)
         {
             timer.Cancel();
-            this.timeoutDict[id].Cancel();
-            this.timeoutDict.Remove(id);
+            var timeoutId = this.timeoutIdMaps[id];
+            this.timeoutIdMaps.Remove(id);
+            this.CancelTimeout(timeoutId, timer, IProxarTimerTaskExtensions.CancelTimerCallBackDelegateCache);
         }
     }
 
-    private void CancelAllTimerAndDelayRemove(Dictionary<long, TimerTaskObject> timerInfo)
+    private void CancelAllTimerAndDelayRemove(Dictionary<long, IProxarTimerTask> timerInfo)
     {
         var capacity = this.waitRemoveTimerIdQueue.Count
             + timerInfo.Count;
         this.waitRemoveTimerIdQueue.EnsureCapacity(capacity);
         foreach (var (id, timer) in timerInfo)
         {
+            this.waitCancelTimerDict[id] = timer;
             timer.Cancel();
             this.waitRemoveTimerIdQueue.Enqueue(id);
         }
@@ -244,13 +271,13 @@ public class TimerBase : BaseObject, ITimerObject
         for (int i = 0; i < count; i++)
         {
             var id = this.waitRemoveTimerIdQueue.Dequeue();
-            var get = this.timeoutDict.TryGetValue(id, out var timeout);
-            this.timeoutDict.Remove(id);
-            if (!get || timeout == null)
-            {
-                continue;
-            }
-            timeout.Cancel();
+            var timer = this.waitCancelTimerDict[id];
+            var timeoutId = this.timeoutIdMaps[id];
+
+            this.waitCancelTimerDict.Remove(id);
+            this.timeoutIdMaps.Remove(id);
+
+            this.CancelTimeout(timeoutId, timer, IProxarTimerTaskExtensions.CancelTimerCallBackDelegateCache);
         }
     }
 

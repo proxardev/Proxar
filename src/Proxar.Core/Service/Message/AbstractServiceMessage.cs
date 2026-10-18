@@ -56,7 +56,7 @@ public abstract class AbstractServiceMessage : IServiceMessage
     /// 消息扩展头（<see cref="IMessageHeader"/>，默认实现为 <see cref="MessageHeader"/>）。
     /// 懒创建：仅当首次访问时才分配默认实例。
     /// </summary>
-    private IMessageHeader header = null!;
+    private IMessageHeader? header = null!;
 
     /// <summary>
     /// 设置消息头字段。
@@ -76,10 +76,6 @@ public abstract class AbstractServiceMessage : IServiceMessage
         if (header != null)
         {
             this.header = header;
-        }
-        else
-        {
-            this.header = new MessageHeader();
         }
     }
 
@@ -123,6 +119,16 @@ public abstract class AbstractServiceMessage : IServiceMessage
     /// <inheritdoc/>
     public virtual void Dispose()
     {
+    }
+
+    protected virtual void ResetForPool()
+    {
+        var header = this.header;
+        if (header != null)
+        {
+            this.header = null;
+            header.ReturnToPool();
+        }
     }
 
     /// <inheritdoc/>
@@ -250,7 +256,7 @@ public abstract class AbstractServiceMessage : IServiceMessage
         return value;
     }
 
-    public virtual T1 DEEEEE<T1>()
+    private T1 DEEEEE<T1>()
     {
         var options = MessagePackSerializerOptions.Standard;
         var reader = GetMessagePackReader();
@@ -275,6 +281,10 @@ public abstract class AbstractServiceMessage : IServiceMessage
 
     public IMessageHeader GetHeader()
     {
+        if (this.header == null)
+        {
+            this.header = MessageHeader.Rent();
+        }
         return this.header;
     }
 }

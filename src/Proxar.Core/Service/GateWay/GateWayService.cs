@@ -160,7 +160,7 @@ internal partial class GateWayService : ServiceBase, IKnownService
         {
             var payloadReadOnlyMemory = serviceMessage.GetPayloadReadOnlyMemory();
             var gateServiceMessage = new GateServiceMessage(payloadReadOnlyMemory);
-            var header = new MessageHeader();
+            var header = MessageHeader.Rent();
             header.Set(HeaderSlot.Seq, rpcId);
             gateServiceMessage.SetHeadData(0, fromServiceId, serviceMessage.GetSeq(), serviceMessage.GetProto(), header);
             Service.MessageInvoker.Send(0, fromServiceId, gateServiceMessage);
@@ -174,7 +174,7 @@ internal partial class GateWayService : ServiceBase, IKnownService
             }
             var payloadReadOnlyMemory = serviceMessage.GetPayloadReadOnlyMemory();
             var gateServiceMessage = new GateServiceMessage(payloadReadOnlyMemory);
-            var header = new MessageHeader();
+            var header = MessageHeader.Rent();
             header.Set(HeaderSlot.Seq, rpcId);
             gateServiceMessage.SetHeadData(0, proxyId, serviceMessage.GetSeq(), serviceMessage.GetProto(), header);
             channel.Send(gateServiceMessage);

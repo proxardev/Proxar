@@ -47,7 +47,6 @@ public class ProxarHost : Singleton<ProxarHost>
     /// </summary>
     public AppOptions AppOptions { get; private set; } = null!;
 
-
     internal void GameInit()
     {
         FrameInit.Init();

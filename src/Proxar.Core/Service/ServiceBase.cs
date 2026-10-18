@@ -59,6 +59,7 @@ public abstract partial class ServiceBase : IService
     {
         actorSynchronizationContext = new ActorSynchronizationContext(this);
         ServiceGroup = ActorThreadScope.ServiceGroup;
+        this.calThreadConsumeCount2DelegateCache = this.CalThreadConsumeCount2;
     }
 
     /// <summary>
@@ -94,13 +95,18 @@ public abstract partial class ServiceBase : IService
     /// <param name="message">要入队的服务消息。</param>
     public void PushMessage(IServiceMessage message)
     {
-        var call = this.msgSpinLock.Execute(this.PushMessage2, message);
+        var call = this.msgSpinLock.Execute(PushMessageDel, this, message);
         DispatchStats.OnMsgPush(); // [STATS]
         if (call)
         {
             DispatchStats.OnSchedulePush(); // [STATS]
             WorkerSignal.OnServiceReady();  // [FIX-A] 原来是无条件 Semaphore.Release()
         }
+    }
+
+    private static bool PushMessageDel(ServiceBase serviceBase, IServiceMessage message)
+    {
+        return serviceBase.PushMessage2(message);
     }
 
     private bool PushMessage2(IServiceMessage message)

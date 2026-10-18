@@ -40,7 +40,7 @@ public class TestClass_TestEntityTimer : TestClass_TestTimerBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService_Timer, TestService_TimerProxy>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy<TestService_Timer, TestService_TimerProxyClass>(methodName, args, args2, args3, args4);
     }
 
 }

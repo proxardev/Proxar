@@ -18,6 +18,12 @@
 
 namespace Proxar.CachePool.Interfaces;
 
+
+public interface IPoolable2
+{
+    void ReturnToPool();
+}
+
 /// <summary>
 /// 定义对象池中可池化对象的核心行为，管理对象的租用、归还、丢弃以及过期时间。
 /// </summary>

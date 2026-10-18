@@ -31,7 +31,16 @@ public abstract class BaseObject : IDisposable
     /// </summary>
     public BaseObject()
     {
+        BindSynchronizationContext();
+    }
+
+    protected void BindSynchronizationContext()
+    {
         synchronizationContext = GetCurrentSynchronizationContext();
+        if (synchronizationContext == null)
+        {
+
+        }
     }
 
     private static AbstractSynchronizationContext GetCurrentSynchronizationContext()

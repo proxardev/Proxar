@@ -50,7 +50,7 @@ public class ServiceProxyGenerationOptions
 
 
 
-
+    public ProxyCodeType ProxyCodeType { get; set; }
 
 }
 

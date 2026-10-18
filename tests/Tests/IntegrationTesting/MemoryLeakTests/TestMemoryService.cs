@@ -95,11 +95,11 @@ internal partial class TestMemoryService : ServiceBase
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;
         Func<ZFTask> createAndDestoryAction = async () =>
         {
-            var testMemoryServiceProxys = new List<TestMemoryServiceProxy>();
+            var testMemoryServiceProxys = new List<TestMemoryServiceProxyClass>();
             for (int i = 0; i < singleCnt; i++)
             {
                 var serviceId = Service.CreateService<TestMemoryService>();
-                var testMemoryServiceProxy = Service.GetServiceProxy<TestMemoryServiceProxy>(serviceId);
+                var testMemoryServiceProxy = Service.GetServiceProxy<TestMemoryServiceProxyClass>(serviceId);
                 testMemoryServiceProxys.Add(testMemoryServiceProxy);
             }
             var tasks = testMemoryServiceProxys
@@ -145,7 +145,7 @@ internal partial class TestMemoryService : ServiceBase
                  x =>
                  {
                      var serviceId = Service.CreateService<TestMemoryService>();
-                     return Service.GetServiceProxy<TestMemoryServiceProxy>(serviceId);
+                     return Service.GetServiceProxy<TestMemoryServiceProxyClass>(serviceId);
                  }
              )
              .ToList();
@@ -186,7 +186,7 @@ internal partial class TestMemoryService : ServiceBase
                  x =>
                  {
                      var serviceId = Service.CreateService<TestMemoryService>();
-                     return Service.GetServiceProxy<TestMemoryServiceProxy>(serviceId);
+                     return Service.GetServiceProxy<TestMemoryServiceProxyClass>(serviceId);
                  }
              )
              .ToList();
@@ -228,7 +228,7 @@ internal partial class TestMemoryService : ServiceBase
         }
 
         var serviceId = Service.CreateService<TestMemoryService>();
-        var testMemoryServiceProxy = Service.GetServiceProxy<TestMemoryServiceProxy>(serviceId);
+        var testMemoryServiceProxy = Service.GetServiceProxy<TestMemoryServiceProxyClass>(serviceId);
 
 
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;

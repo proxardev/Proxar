@@ -23,17 +23,18 @@ using Proxar.ServiceCore.Interfaces;
 namespace Proxar.ServiceCore;
 
 
-public abstract partial class ServiceBase
+public abstract partial class ServiceBase : IAction<bool>
 {
     private int willConsumeCount = 0;
-    private List<IServiceMessage> threadMessageList = new List<IServiceMessage>(50);
     private ServiceWorkerThread? serviceWorker = null;
+
+    private Func<bool> calThreadConsumeCount2DelegateCache = null!;
 
 
     internal bool ThreadEnter(ServiceWorkerThread worker)
     {
         this.serviceWorker = worker;
-        var succ = this.msgSpinLock.Execute(this.CalThreadConsumeCount2);
+        var succ = this.msgSpinLock.Execute(this.calThreadConsumeCount2DelegateCache);
         if (!succ)
         {
             return false;
@@ -75,7 +76,7 @@ public abstract partial class ServiceBase
     {
         for (int i = 0; i < this.willConsumeCount; i++)
         {
-            var succ = this.msgSpinLock.Execute(this.PopMessage2Cur);
+            var succ = this.msgSpinLock.Execute(this);
             if (succ == false)
             {
                 return false;
@@ -88,6 +89,11 @@ public abstract partial class ServiceBase
             this.Dispatch();
         }
         return true;
+    }
+
+    public bool Execute()
+    {
+        return this.PopMessage2Cur();
     }
 
     private bool PopMessage2Cur()

@@ -21,7 +21,9 @@ using Proxar.ServiceCore.Interfaces;
 
 namespace Proxar.ServiceCore;
 
+// TODO 限制外部使用
+
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Proxar.RestrictedAccess", "P1021:禁止引用被 [RestrictedAccess] 标记的入口", Justification = "<挂起>")]
-internal partial class SecretService : Singleton<SecretService>, ISecretService
+public partial class SecretService : Singleton<SecretService>, ISecretService
 {
 }

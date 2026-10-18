@@ -28,4 +28,10 @@ public abstract class AbstractSynchronizationContext : SynchronizationContext
     /// </summary>
     /// <param name="action">要异步执行的操作。</param>
     public abstract void Post(Action action);
+    internal abstract void Post(ISyncContextSchedule syncContextSchedule);
+}
+
+internal interface ISyncContextSchedule
+{
+    void RunAction();
 }

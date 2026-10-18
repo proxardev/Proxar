@@ -26,7 +26,7 @@ namespace Proxar.ServiceCore;
 /// 该类实现了 <see cref="IExternalProxy"/> 接口，支持通过指定的 <see cref="IMessageInvoker"/> 
 /// 与目标服务进行通信。如果未显式提供消息调用器，则会使用全局配置 <see cref="ExternalProxyConfig.MessageInvoker"/>。
 /// </remarks>
-public partial class ServiceBase_ExternalProxy : IExternalProxy
+public partial class ServiceBase_ExternalProxyClass : IExternalProxy
 {
     protected ISecretService SecretService => ServiceCore.SecretService.Instance;
 
@@ -40,23 +40,23 @@ public partial class ServiceBase_ExternalProxy : IExternalProxy
     private IMessageInvoker messageInvoker { get; } = null!;
 
     /// <summary>
-    /// 使用指定的服务 ID 初始化 <see cref="ServiceBase_ExternalProxy"/> 的新实例。
+    /// 使用指定的服务 ID 初始化 <see cref="ServiceBase_ExternalProxyClass"/> 的新实例。
     /// </summary>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <remarks>
     /// 此构造函数将使用全局默认的 <see cref="IMessageInvoker"/>（来自 <see cref="ExternalProxyConfig.MessageInvoker"/>）。
     /// </remarks>
-    public ServiceBase_ExternalProxy(long serviceId)
+    public ServiceBase_ExternalProxyClass(long serviceId)
     {
         this.ServiceId = serviceId;
     }
 
     /// <summary>
-    /// 使用指定的服务 ID 和消息调用器初始化 <see cref="ServiceBase_ExternalProxy"/> 的新实例。
+    /// 使用指定的服务 ID 和消息调用器初始化 <see cref="ServiceBase_ExternalProxyClass"/> 的新实例。
     /// </summary>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <param name="messageInvoker">自定义的消息调用器，用于发送消息。</param>
-    public ServiceBase_ExternalProxy(long serviceId, IMessageInvoker messageInvoker) : this(serviceId)
+    public ServiceBase_ExternalProxyClass(long serviceId, IMessageInvoker messageInvoker) : this(serviceId)
     {
         this.messageInvoker = messageInvoker;
     }
@@ -80,7 +80,7 @@ public partial class ServiceBase_ExternalProxy : IExternalProxy
     /// <inheritdoc/>
     public static IExternalProxy Create(long serviceId)
     {
-        return new ServiceBase_ExternalProxy(serviceId);
+        return new ServiceBase_ExternalProxyClass(serviceId);
     }
 
 
@@ -88,6 +88,6 @@ public partial class ServiceBase_ExternalProxy : IExternalProxy
     /// <inheritdoc/>
     public static IExternalProxy Create(long serviceId, IMessageInvoker messageInvoker)
     {
-        return new ServiceBase_ExternalProxy(serviceId, messageInvoker);
+        return new ServiceBase_ExternalProxyClass(serviceId, messageInvoker);
     }
 }
