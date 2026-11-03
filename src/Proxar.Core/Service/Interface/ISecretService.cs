@@ -16,7 +16,6 @@
  */
 
 
-using Proxar.Core;
 using Proxar.CustomAttribute;
 using System.ComponentModel;
 

@@ -18,7 +18,7 @@
 
 using Proxar.IdGenerator.SnowflakeId;
 using Proxar.IdGenerator.SnowflakeId.Interfaces;
-using Proxar.Utilities;
+using Proxar.Time;
 
 namespace Proxar.ServiceCore;
 

@@ -17,6 +17,7 @@
 
 
 using Proxar.Logging;
+using Proxar.Time;
 
 namespace Proxar.Utilities;
 
@@ -26,9 +27,9 @@ internal static class ProfileHelper
 
     public static long TestActionCostTime<T>(Action<T> func, T args, string info)
     {
-        var startTime = TimeHelper.GetMSSecond();
+        var startTime = TimeHelper.GetMilliSeconds();
         func(args);
-        var endTime = TimeHelper.GetMSSecond();
+        var endTime = TimeHelper.GetMilliSeconds();
 
         var costTime = endTime - startTime;
 
@@ -38,9 +39,9 @@ internal static class ProfileHelper
 
     public static long TestActionCostTime<T>(Action<T> func, T args, int count, string info)
     {
-        var startTime = TimeHelper.GetMSSecond();
+        var startTime = TimeHelper.GetMilliSeconds();
         func(args);
-        var endTime = TimeHelper.GetMSSecond();
+        var endTime = TimeHelper.GetMilliSeconds();
 
         var costTime = endTime - startTime;
 

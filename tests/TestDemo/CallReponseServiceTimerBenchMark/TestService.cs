@@ -22,8 +22,16 @@ using Proxar.Timer;
 
 namespace Test;
 
-internal partial class TestService : ServiceBase
+public partial class TestService : ServiceBase
 {
+    private Action? TestCache = null;
+    private long collectServiceId = 0;
+
+    [ServiceMethod]
+    private void SetCollectServiceId(long collectServiceId)
+    {
+        this.collectServiceId = collectServiceId;
+    }
 
     [ServiceMethod]
     public bool Call()
@@ -32,32 +40,82 @@ internal partial class TestService : ServiceBase
     }
 
     [ServiceMethod]
-    public async ZFTask LoopTimerCall(List<long> targetServiceIds)
+    public async ZFTask LoopCallTimer()
     {
-        var timerId = TimerActorSingleton.Current.TimerCall(1, this.Test);
+        var costSize = 200;
+        var costs = new List<long>(costSize);
+        var sw = new System.Diagnostics.Stopwatch();
         for (; ; )
         {
-            //Console.WriteLine($"{TimeHelper.TimeStr()}|loop");
+            try
+            {
+                sw.Restart();
+                await TimerActorSingleton.Current.Delay(10);
+            }
+            finally
+            {
+                var elapsedMs = sw.ElapsedMilliseconds;
+                sw.Stop();
+                costs.Add(elapsedMs);
+            }
+
+            if (costs.Count >= costSize)
+            {
+                Service.GetServiceProxy<CollectServiceProxy>(collectServiceId).AddCost(costs);
+                costs.Clear();
+            }
+
+        }
+    }
+
+    [ServiceMethod]
+    public async ZFTask LoopCallRpc(List<long> targetServiceIds)
+    {
+        this.TestCache = this.Test;
+        var timerId = TimerActorSingleton.Current.TimerCall(1, this.TestCache);
+        var costSize = 200;
+        var costs = new List<long>(costSize);
+        var sw = new System.Diagnostics.Stopwatch();
+        var candidateCount = targetServiceIds.Count - 1;
+        for (; ; )
+        {
             await TimerActorSingleton.Current.Delay(1);
 
-            for (; ; )
+            var idx = Random.Shared.Next(0, candidateCount);
+            var targetServiceId = targetServiceIds[idx];
+            if (targetServiceId == this.GetServiceId())
             {
-                var targetServiceId = targetServiceIds[Random.Shared.Next(0, targetServiceIds.Count - 1)];
-                if (targetServiceId == this.GetServiceId())
-                {
-                    continue;
-                }
-                await Service.GetServiceProxy<TestServiceProxy>(targetServiceId).Call();
-                var timerId2 = TimerActorSingleton.Current.TimerCall(1, this.Test);
-                TimerActorSingleton.Current.CancelTimer(timerId2);
-                break;
+                idx = targetServiceIds.Count - 1;
+                targetServiceId = targetServiceIds[idx];
             }
+
+            try
+            {
+                sw.Restart();
+                await Service.GetServiceProxy<TestServiceProxy>(targetServiceId).Call();
+            }
+            finally
+            {
+                sw.Stop();
+
+                var elapsedMs = sw.ElapsedMilliseconds;
+                costs.Add(elapsedMs);
+            }
+
+            if (costs.Count >= costSize)
+            {
+                Service.GetServiceProxy<CollectServiceProxy>(collectServiceId).AddCost(costs);
+                costs.Clear();
+            }
+
+            var timerId2 = TimerActorSingleton.Current.TimerCall(1, this.TestCache);
+            TimerActorSingleton.Current.CancelTimer(timerId2);
 
         }
     }
 
     public void Test()
     {
-        var timerId = TimerActorSingleton.Current.TimerCall(1, this.Test);
+        var timerId = TimerActorSingleton.Current.TimerCall(1, this.TestCache!);
     }
 }

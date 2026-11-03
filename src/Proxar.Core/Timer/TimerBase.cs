@@ -20,6 +20,7 @@ using HWT;
 using Proxar.IdGenerator.Interfaces;
 using Proxar.ServiceSynchronizationContext;
 using Proxar.Tasks;
+using Proxar.Time;
 using Proxar.Timer.Extensions;
 using Proxar.Timer.Interfaces;
 using Proxar.Utilities;
@@ -131,12 +132,12 @@ public class TimerBase : BaseObject, ITimerObject
     {
         long id = 0;
         IProxarTimerTask timer = null!;
-        var nextCallTime = TimeHelper.GetMSSecond() + milliSecond;
+        var nextCallTime = FrameTimeHelper.GetMilliSeconds() + milliSecond;
         var action2 = () =>
         {
             this.RemoveTimer(id, recycle: false);
             nextCallTime += milliSecond;
-            var next = Math.Max(0, nextCallTime - TimeHelper.GetMSSecond());
+            var next = Math.Max(0, nextCallTime - FrameTimeHelper.GetMilliSeconds());
             var timeout = this.TimerCall(next, timer);
 
 

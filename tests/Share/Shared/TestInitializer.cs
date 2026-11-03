@@ -26,7 +26,7 @@ using Proxar.Network;
 using Proxar.Network.Interfaces;
 using Proxar.ServiceCore;
 using Proxar.Tasks;
-using Proxar.Utilities;
+using Proxar.Time;
 using ServiceIntegrationTesting;
 namespace TestShared;
 

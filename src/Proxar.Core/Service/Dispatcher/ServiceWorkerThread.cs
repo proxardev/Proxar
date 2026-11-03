@@ -19,20 +19,11 @@
 using Proxar.Logging;
 namespace Proxar.ServiceCore.Dispatch;
 
-internal class ThreadDispatchMode
-{
-    public const int ConsumeAll = 1;
-    public const int ConsumeHalf = 2;
-    public const int ConsumeQuarter = 3;
-    public const int ConsumeTwo = 4;
-}
-
 internal static class ThreadWorkerData
 {
     // [FIX-A] 共享信号量已废弃：改为生产者按 {就绪服务数, 醒着线程数, 睡着线程数} 定向唤醒具体线程。
     // 保留空类型以免影响其它引用（如无引用可整体删除）。
 }
-
 
 internal class ServiceWorkerThread
 {
@@ -44,7 +35,7 @@ internal class ServiceWorkerThread
 #endif
 
 
-
+    private int index = -1;
 
     private ServiceBase? Service = null;
     public readonly int DispatchMode = 1;
@@ -56,18 +47,7 @@ internal class ServiceWorkerThread
     private int singleHandleCnt = 0;
     private Func<ServiceBase?> ServiceDispatcher;
 
-    // [STATS] 诊断计数器：只由本 worker 线程写，其他线程只读，无需原子操作
-    internal long StatPark;
-    internal long StatSpurious;
-    internal long StatLoop;
-    internal long StatPopHit;
-    internal long StatPopMiss;
-    internal long StatTakeService;
-    internal long StatMsg;
-    internal long StatDrop;
-    internal long StatEmpty;
-    internal long StatSpinHit;   // [FIX-A] 自旋期间直接接到活（零系统调用）
-    internal long StatSpinMiss;  // [FIX-A] 自旋没接到活
+    private ThreadStateRecord threadStateRecord => WorkerSignal.ThreadStateRecords[index];
 
     // [FIX-A] 每个 worker 自己的门铃 + 睡觉登记标志（生产者定向唤醒用）
     internal readonly AutoResetEvent ParkGate = new(false);
@@ -78,18 +58,21 @@ internal class ServiceWorkerThread
     internal CancellationTokenSource Cts = new();
 
     private ServiceManager serviceManagerCache;
+    private Func<ServiceBase?> dispatchWhereContinueNextCache;
 
 
     public bool ConsumeContinueDispatch = true;
     internal readonly SemaphoreSlim Semaphore = new(0);
 
-    public ServiceWorkerThread(int factor, int dispatchCount)
+    public ServiceWorkerThread(int idx, int factor, int dispatchCount)
     {
-        this.ServiceDispatcher = this.DispatchWhereContineu;
+        this.index = idx;
+        this.ServiceDispatcher = this.DispatchWhereContinue;
         this.InitFactor = factor;
         this.Factor = factor;
         this.DispatchCount = dispatchCount;
         serviceManagerCache = ServiceManager.Instance;
+        dispatchWhereContinueNextCache = this.DispatchWhereContinueNext;
         Thread = new Thread(ThreadDispatchService)
         {
             IsBackground = true,
@@ -197,7 +180,7 @@ internal class ServiceWorkerThread
         return ThreadDispatchType.None;
     }
 
-    private ServiceBase? DispatchWhereContineu()
+    private ServiceBase? DispatchWhereContinue()
     {
         singleHandleCnt++;
         if (singleHandleCnt <= 100)
@@ -208,17 +191,17 @@ internal class ServiceWorkerThread
         singleHandleCnt = 0;
 
         this.Factor = 100;
-        this.ServiceDispatcher = this.DispatchWhereContineuNext;
+        this.ServiceDispatcher = this.dispatchWhereContinueNextCache;
         return null;
     }
 
-    private ServiceBase? DispatchWhereContineuNext()
+    private ServiceBase? DispatchWhereContinueNext()
     {
         // 多次调用同一个
         singleHandleCnt = 0;
 
         this.Factor = this.InitFactor;
-        this.ServiceDispatcher = this.DispatchWhereContineu;
+        this.ServiceDispatcher = this.DispatchWhereContinue;
         return this.PopService();
     }
 
@@ -249,6 +232,8 @@ internal class ServiceWorkerThread
     {
         WorkerSignal.OnWorkerStarted(); // [FIX-A]
         bool parked = false;
+        int continueWorkCnt = 0;
+        var max = 1000000;
         while (!Cts.Token.IsCancellationRequested)
         {
             var ret = this.DispatchService();
@@ -261,8 +246,21 @@ internal class ServiceWorkerThread
             switch (ret)
             {
                 case ThreadDispatchType.None:
+                    if (continueWorkCnt < max)
+                    {
+                        continueWorkCnt++;
+                        if (continueWorkCnt == 10000)
+                        {
+                            threadStateRecord.SetFullWork(1);
+                        }
+                    }
                     break;
                 case ThreadDispatchType.SpinWait:
+                    {
+                        continueWorkCnt = 0;
+                        Thread.SpinWait(1);
+                        break;
+                    }
                 case ThreadDispatchType.Sleep:
                     // [FIX-A] 睡之前三段式：
                     // 1) 刚干过活（热）→ 先自旋一小会儿，把随后到达的入队直接接住。
@@ -270,6 +268,8 @@ internal class ServiceWorkerThread
                     //    这一段交接是零系统调用的。
                     // 2) 登记睡觉，再复查就绪队列（与生产侧构成防丢唤醒的先后顺序）。
                     // 3) 真没活才睡在自己的门铃上，由生产者定向唤醒（没有共享信号量、没有心跳）。
+                    continueWorkCnt = 0;
+                    threadStateRecord.SetFullWork(0);
                     if (this.Hot)
                     {
                         this.Hot = false;

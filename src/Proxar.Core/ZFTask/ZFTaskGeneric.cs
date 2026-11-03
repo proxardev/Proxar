@@ -29,7 +29,7 @@ namespace Proxar.Tasks;
 /// </summary>
 /// <typeparam name="TRet">异步操作的返回值类型。</typeparam>
 [AsyncMethodBuilder(typeof(AsyncZFTaskGenericMethodBuilder<>))]
-public sealed class ZFTask<TRet> : ZFTaskBase<ZFTask<TRet>>, ICriticalNotifyCompletion, ITask
+public sealed class ZFTask<TRet> : ZFTaskBase<ZFTask<TRet>>, ICriticalNotifyCompletion, ITask, ICustomNotifyCompletion
 {
     private TRet? value;
     internal static readonly ZFTask<TRet> DefaultZFTaskResult = CreateCompletedTask();

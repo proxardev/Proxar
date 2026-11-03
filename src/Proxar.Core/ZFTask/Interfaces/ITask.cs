@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using System.Runtime.CompilerServices;
+
 namespace Proxar.Tasks.Interfaces;
 
 internal interface ITask

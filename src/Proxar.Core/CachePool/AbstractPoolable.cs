@@ -35,7 +35,7 @@ public abstract class AbstractPoolable<T> : IPoolable<T>
     public bool IsRented { get; set; }
 
     /// <inheritdoc/>
-    public int PoolExpireAtTime { get; set; }
+    public long PoolExpireAtTime { get; set; }
 
     /// <summary>
     /// 当对象从对象池中被租用时调用。派生类可重写以执行自定义初始化或重置操作。

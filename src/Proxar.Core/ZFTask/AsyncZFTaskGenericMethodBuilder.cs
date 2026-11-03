@@ -16,7 +16,8 @@
  */
 #pragma warning disable CS1591
 
-using Proxar.Core;
+using Proxar.CustomAttribute;
+using Proxar.Tasks.Interfaces;
 using System.Runtime.CompilerServices;
 
 namespace Proxar.Tasks;
@@ -84,7 +85,14 @@ public struct AsyncZFTaskGenericMethodBuilder<TRet>
         where TStateMachine : IAsyncStateMachine
     {
         InitializeZFTask();
-        waiter.OnCompleted(stateMachine.MoveNext);
+        if (waiter is ICustomNotifyCompletion customNotifyCompletion)
+        {
+            customNotifyCompletion.OnCompleted(ref stateMachine);
+        }
+        else
+        {
+            waiter.OnCompleted(stateMachine.MoveNext);
+        }
     }
 
     public void SetStateMachine(IAsyncStateMachine stateMachine)

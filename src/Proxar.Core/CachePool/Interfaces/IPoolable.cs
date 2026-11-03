@@ -38,7 +38,7 @@ public interface IPoolable<T>
     /// <summary>
     /// 获取或设置对象的过期时间戳，超过此时限的对象可能被池清理。
     /// </summary>
-    int PoolExpireAtTime { get; set; }
+    long PoolExpireAtTime { get; set; }
 
     /// <summary>
     /// 获取或设置一个值，指示对象是否已被丢弃，丢弃的对象将不会被回收。

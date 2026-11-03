@@ -20,5 +20,5 @@ namespace Proxar.ServiceCore.Dispatch;
 
 internal static class ThreadDispatchConfig
 {
-    public static int MaxMissServiceCnt = 1_000_000;
+    public static int MaxMissServiceCnt = 10_000;
 }

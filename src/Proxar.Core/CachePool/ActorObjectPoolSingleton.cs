@@ -20,7 +20,7 @@ using Proxar.ActorSingletonCore;
 using Proxar.CachePool.Interfaces;
 using Proxar.Core;
 using Proxar.ServiceCore;
-using Proxar.Utilities;
+using Proxar.Time;
 
 namespace Proxar.CachePool;
 
@@ -109,7 +109,7 @@ public class ActorObjectPoolSingleton<T> :
         }
         var list = stack.ToList();
         var index = count - 1;
-        var nowTime = TimeHelper.GetSecond();
+        var nowTime = FrameTimeHelper.GetSeconds();
 
         for (; index >= 0; index--)
         {

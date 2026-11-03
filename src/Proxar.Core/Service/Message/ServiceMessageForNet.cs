@@ -19,6 +19,8 @@
 using MessagePack;
 using Proxar.Network;
 using Proxar.ServiceCore.Interfaces;
+using Proxar.ServiceCore.Rpc;
+using Proxar.Utilities;
 using System.Buffers;
 namespace Proxar.ServiceCore.Message;
 
@@ -112,6 +114,8 @@ public class ServiceMessageForNet : AbstractServiceMessage, INetMessage
         var service = ServiceManager.Instance.GetService(toServiceId);
         if (service == null)
         {
+            Service.TryResponseException(this.GetFromServiceId(), this.GetSeq(), this, RpcCode.ServiceNotFound, $"not found target service({toServiceId})");
+            this.CheckReturnOrDispose();
             return;
         }
         service.PushMessage(this);

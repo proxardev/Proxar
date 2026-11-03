@@ -107,6 +107,7 @@ namespace ZFSourceGenerator
             var fieldArgs = "";
             var setArgsFuncArgs = "";
             var setArgsFuncBody = "";
+            var resetArgsBody = "";
 
 
             var deserializerArgsTemplate = "";
@@ -134,6 +135,9 @@ namespace ZFSourceGenerator
                 stringEnumerable = Enumerable.Range(0, templateTypes.Count)
                     .Select(idx => $"\t\tthis.{parameters[idx]} = t{idx + 1};");
                 setArgsFuncBody = string.Join("\n", stringEnumerable);
+                stringEnumerable = Enumerable.Range(0, templateTypes.Count)
+                    .Select(idx => $"\t\tthis.{parameters[idx]} = default;");
+                resetArgsBody = string.Join("\n", stringEnumerable);
 
 
 
@@ -197,6 +201,7 @@ internal class UniversaltServiceMessage{genericTypeStatement} : PayloadServiceMe
     public bool TryReset()
     {{
         ResetForPool();
+{resetArgsBody}
         return true;
     }}
 

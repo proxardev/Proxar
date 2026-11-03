@@ -26,14 +26,14 @@ namespace MyGame.Demo;
 // 1. 定义服务
 internal partial class HelloService : ServiceBase, IKnownService
 {
-    [ServiceMethod(1)]
+    [ServiceMethod]
     public async ZFTask<string> Greet(string name)
     {
         await ZFTask.CompletedTask;
         return $"Hello, {name}!";
     }
 
-    [ServiceMethod(2)]
+    [ServiceMethod]
     public void ReportOnline(long playerId)
     {
         Console.WriteLine($"Player {playerId} is online.");

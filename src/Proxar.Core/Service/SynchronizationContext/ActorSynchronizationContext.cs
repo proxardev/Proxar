@@ -36,6 +36,8 @@ public sealed class ActorSynchronizationContext : AbstractSynchronizationContext
     private IIdGenerator<long> timerInt64IdGenerator = new Int64IdGenerator() { InitValue = 1 };
     private HashSet<ITask> pendingZFTask = new HashSet<ITask>();
 
+    internal Action<Exception, string>? ErrorAction { get; set; } = null;
+
     /// <summary>
     /// 与此上下文关联的 <see cref="IActorSingleton"/> 列表，用于管理服务的单例生命周期。
     /// </summary>

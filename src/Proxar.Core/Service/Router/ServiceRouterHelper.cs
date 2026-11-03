@@ -16,6 +16,7 @@
  */
 
 
+using Proxar.AppHost;
 using Proxar.Network;
 using Proxar.ServiceCore.Interfaces;
 namespace Proxar.ServiceCore.Router;
@@ -30,13 +31,18 @@ internal static class ServiceRouterHelper
         return idStruct.WorkerId;
     }
 
+    internal static bool IsLocalService(long serviceId)
+    {
+        var idStruct = ServiceConfig.SnowflakeInfo.ParseId(serviceId);
+        return idStruct.WorkerId == ProxarHost.Instance.AppOptions.WorkerId;
+    }
+
     internal static void SendNet(long serviceId, IServiceMessage serviceMessage)
     {
         var workerId = GetWorkerId(serviceId);
         var clusterBusServiceId = Service.GetUniqueService<ClusterBus>();
         var serviceProxy = Service.GetServiceProxy<ClusterBusProxy>(clusterBusServiceId);
-        var netMessage = serviceMessage as INetMessage;
-        serviceProxy.Raw.Send(workerId, netMessage!);
+        serviceProxy.Raw.Send(workerId, serviceMessage);
     }
 
 

@@ -17,8 +17,10 @@
 
 
 using MessagePack;
+using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
+using Proxar.ServiceCore.Rpc;
 using Proxar.ServiceSynchronizationContext;
 using Proxar.Tasks;
 using Proxar.Utilities;
@@ -205,5 +207,31 @@ public static partial class Service
         var header = MessageHeader.Rent();
         header.ReadFrom(ref reader);
         return (serviceId, mesSeq, proto, header);
+    }
+
+    internal static void TryResponseException(long serviceId, long rpcId, IServiceMessage serviceMessage, Exception e)
+    {
+        if (e is ProxarServiceRpcException ex)
+        {
+            TryResponseException(serviceId, rpcId, serviceMessage, ex.Code, ex.Message);
+            return;
+        }
+        TryResponseException(serviceId, rpcId, serviceMessage, RpcCode.CommonFail, e.Message);
+    }
+
+    internal static void TryResponseException(long serviceId, long rpcId, IServiceMessage serviceMessage, RpcCode code, string msg)
+    {
+        if (rpcId == 0)
+        {
+            return;
+        }
+        if (serviceId == 0)
+        {
+            return;
+        }
+        var header = MessageHeader.Rent();
+        header.Set(HeaderSlot.Seq, rpcId);
+        Service.Send(serviceId, ProtoBase.RpcCallbackError, code, msg, header: header);
+
     }
 }

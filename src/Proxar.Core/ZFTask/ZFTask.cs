@@ -27,7 +27,7 @@ namespace Proxar.Tasks;
 /// 继承自 <see cref="ZFTaskBase{ZFTask}"/>，提供对象池回收和延续执行能力。
 /// </summary>
 [AsyncMethodBuilder(typeof(AsyncZFTaskMethodBuilder))]
-public sealed class ZFTask : ZFTaskBase<ZFTask>, ICriticalNotifyCompletion, ITask
+public sealed class ZFTask : ZFTaskBase<ZFTask>, ICriticalNotifyCompletion, ITask, ICustomNotifyCompletion
 {
     /// <summary>
     /// 用于创建 <see cref="ZFTask"/> 实例的工厂方法。默认使用对象池并由当前服务上下文管理生命周期。

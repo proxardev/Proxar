@@ -261,7 +261,7 @@ public class ServiceDispatchMessageMethodGenerator : IIncrementalGenerator
 ";
         if (serviceInfo.IsServiceBaseClass())
         {
-            defaultHandle = "";
+            defaultHandle = "this.HandleNotExistProto(proto, msg);";
             dispatchModifier = "virtual";
             docData = $@"
     /// <summary>

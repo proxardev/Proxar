@@ -16,11 +16,16 @@
  */
 
 
+using Proxar.ServiceCore.Rpc;
+
 namespace Proxar.ServiceCore.Interfaces;
 
 internal interface IPendingTable
 {
     public void SetResult(long msgSeq, IServiceMessage msg);
 
-    public void SetException(long msgSeq, IServiceMessage msg);
+    public void SetException(long msgSeq, Exception ex);
+    public void SetException(long msgSeq, RpcCode code, string exceptionMessage);
+
+    public void SetTimeout(long rpcId, long elapsedSeconds);
 }

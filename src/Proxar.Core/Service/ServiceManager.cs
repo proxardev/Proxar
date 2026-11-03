@@ -35,9 +35,11 @@ internal class ServiceManager : SingletonFast<ServiceManager>
     //private SpinLockScope lockScope = new SpinLockScope();
     internal List<Thread> Threads = new List<Thread>();
     //private Int64IdSafeGenerator idGenerator = new Int64IdSafeGenerator() { InitValue = 1 };
-    private SnowflakeIdGenerator idGenerator = CreateServiceIdGenerator();
+    internal SnowflakeIdGenerator ServiceIdGenerator = CreateServiceIdGenerator();
 
     internal List<ServiceWorkerThread> ServiceWorkerThreads = new List<ServiceWorkerThread>();
+
+    internal MonitorThread MonitorThread = null!;
 
     private ConcurrentDictionary<int, ConcurrentDictionary<string, long>> serviceMapping = new();
 
@@ -106,7 +108,7 @@ internal class ServiceManager : SingletonFast<ServiceManager>
     internal long CreateService<T>()
         where T : ServiceBase, new()
     {
-        return CreateService<T>(idGenerator);
+        return CreateService<T>(ServiceIdGenerator);
     }
 
     public void RegisterServiceGroup(IServiceGroup serviceGroup)
@@ -183,6 +185,16 @@ internal class ServiceManager : SingletonFast<ServiceManager>
         int total = ServiceConfig.ThreadCount;
         var maxGroupSize = 5;
         int remaining = total;
+        WorkerSignal.ThreadStateRecords = new ThreadStateRecord[total];
+
+        for (int i = 0; i < total; i++)
+        {
+            WorkerSignal.ThreadStateRecords[i] = new ThreadStateRecord();
+        }
+
+        MonitorThread = new MonitorThread();
+
+        var idx = 0;
 
         for (int i = 0; i < total; i++)
         {
@@ -195,7 +207,8 @@ internal class ServiceManager : SingletonFast<ServiceManager>
                 {
                     count = 2;
                 }
-                var work = new ServiceWorkerThread(factor, count);
+                var work = new ServiceWorkerThread(idx, factor, count);
+                idx++;
                 ServiceWorkerThreads.Add(work);
             }
 

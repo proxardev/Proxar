@@ -15,37 +15,42 @@
  * limitations under the License.
  */
 
-
+using Proxar.Time.Interfaces;
 using System.Globalization;
 
-
-namespace Proxar.Utilities;
+namespace Proxar.Time;
 
 /// <summary>
 /// 时间工具类，提供时间戳获取、时间格式转换等静态方法。
 /// </summary>
 public static class TimeHelper
 {
+    private static ITimeProvider timeProvider { get; set; } = new SystemTimeProvider();
+
+
+    private static long GetRealMSSecond()
+    {
+        DateTimeOffset currentTime2 = timeProvider.UtcNow;
+        long timestampInSeconds2 = currentTime2.ToUnixTimeMilliseconds();
+        return timestampInSeconds2;
+    }
+
     /// <summary>
     /// 获取当前 UTC 时间的毫秒级时间戳。
     /// </summary>
     /// <returns>当前 UTC 时间的毫秒数。</returns>
-    public static long GetMSSecond()
+    public static long GetMilliSeconds()
     {
-        DateTimeOffset currentTime2 = DateTimeOffset.UtcNow;
-        long timestampInSeconds2 = currentTime2.ToUnixTimeMilliseconds();
-        return timestampInSeconds2;
+        return GetRealMSSecond();
     }
 
     /// <summary>
     /// 获取当前 UTC 时间的秒级时间戳。
     /// </summary>
     /// <returns>当前 UTC 时间的秒数。</returns>
-    public static int GetSecond()
+    public static long GetSeconds()
     {
-        DateTimeOffset currentTime2 = DateTimeOffset.UtcNow;
-        long timestampInSeconds2 = currentTime2.ToUnixTimeMilliseconds();
-        return (int)(timestampInSeconds2 / 1000);
+        return GetRealMSSecond() / 1000;
     }
 
     /// <summary>
@@ -53,14 +58,14 @@ public static class TimeHelper
     /// </summary>
     /// <param name="second">秒级时间戳，为 0 时使用当前时间。</param>
     /// <returns>格式化后的时间字符串。</returns>
-    public static string TimeStr(int second = 0)
+    public static string TimeStr(long second = 0)
     {
         if (second == 0)
         {
-            second = GetSecond();
+            second = GetSeconds();
         }
-        var date = DateTimeOffset.FromUnixTimeSeconds(second).LocalDateTime;
-        return date.ToString("yyyy-MM-dd HH:mm:ss");
+        var date = DateTimeOffset.FromUnixTimeSeconds(second);
+        return TimeZoneInfo.ConvertTime(date, TimeConfig.TimeZone).ToString("yyyy-MM-dd HH:mm:ss");
     }
 
     /// <summary>
@@ -68,14 +73,14 @@ public static class TimeHelper
     /// </summary>
     /// <param name="milliSecond">毫秒级时间戳，为 0 时使用当前时间。</param>
     /// <returns>格式化后的时间字符串。</returns>
-    public static string MilliTimeStr(long milliSecond = 0)
+    public static string MilliSecondTimeStr(long milliSecond = 0)
     {
         if (milliSecond == 0)
         {
-            milliSecond = GetMSSecond();
+            milliSecond = GetMilliSeconds();
         }
-        var date = DateTimeOffset.FromUnixTimeMilliseconds(milliSecond).LocalDateTime;
-        return date.ToString("yyyy-MM-dd HH:mm:ss.ffff");
+        var date = DateTimeOffset.FromUnixTimeMilliseconds(milliSecond);
+        return TimeZoneInfo.ConvertTime(date, TimeConfig.TimeZone).ToString("yyyy-MM-dd HH:mm:ss.ffff");
     }
 
     /// <summary>
@@ -88,17 +93,16 @@ public static class TimeHelper
     public static long GetSecondByStr(string timeStr)
     {
         if (string.IsNullOrWhiteSpace(timeStr))
+        {
             throw new ArgumentException("时间字符串不能为空");
+        }
 
         try
         {
-            var dateTime = DateTimeOffset.ParseExact(
-                timeStr,
-                "yyyy-MM-dd HH:mm:ss",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None);
-            DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-            return (long)(dateTime.ToUniversalTime() - epoch).TotalSeconds;
+            var tz = TimeConfig.TimeZone;
+            var localDt = DateTime.ParseExact(timeStr, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            var offsetDt = new DateTimeOffset(localDt, tz.GetUtcOffset(localDt));
+            return offsetDt.ToUnixTimeSeconds();
         }
         catch (FormatException ex)
         {

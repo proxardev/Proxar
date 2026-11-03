@@ -30,7 +30,7 @@ internal partial class DelayTimerService : ServiceBase
     {
         for (; ; )
         {
-            //Console.WriteLine($"{TimeHelper.TimeStr()}|loop");
+            //Console.WriteLine($"{FrameTimeHelper.TimeStr()}|loop");
             await TimerActorSingleton.Current.Delay(1);
         }
     }

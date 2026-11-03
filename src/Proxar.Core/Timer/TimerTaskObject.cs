@@ -18,7 +18,7 @@
 using Microsoft.Extensions.ObjectPool;
 using Proxar.CachePool;
 using Proxar.CachePool.Interfaces;
-using Proxar.Timer.Extensions;
+using Proxar.Utilities;
 
 namespace Proxar.Timer;
 

@@ -18,7 +18,7 @@
 
 using Proxar.IdGenerator.Interfaces;
 using Proxar.IdGenerator.SnowflakeId.Interfaces;
-using Proxar.Utilities;
+using Proxar.Time;
 namespace Proxar.IdGenerator.SnowflakeId;
 
 
@@ -97,7 +97,7 @@ public class SnowflakeIdGenerator : IIdGenerator<long>
 
     private long GetCurrentTimestamp()
     {
-        long currentMs = TimeHelper.GetMSSecond();
+        long currentMs = FrameTimeHelper.GetMilliSeconds();
 
         return _info.TimeUnit == TimeUnit.Seconds
             ? currentMs / 1000 - _info.BaseTimestamp

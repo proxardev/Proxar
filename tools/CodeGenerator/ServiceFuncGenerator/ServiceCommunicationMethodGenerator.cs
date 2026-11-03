@@ -96,6 +96,47 @@ namespace ZFSourceGenerator
             return body;
         }
 
+        public string MakeMessageHandleBodyWithSend(List<string> argsTemplateList, List<string> argsList, bool checkSerialize = true, string pushMsgFunc = "Send",
+            string fromServiceId = "0", string msgSeq = "0", string messageInvoker = "Service.MessageInvoker", string messageInvokerProxyId = "0")
+        {
+            var data = $@"
+            try
+            {{
+    {MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize, pushMsgFunc, fromServiceId, msgSeq, messageInvoker, messageInvokerProxyId)}
+            }}
+            catch (Exception e)
+            {{
+                ProxarLogger.Error(e);
+            }}
+";
+            return data;
+        }
+
+        public string MakeMessageHandleBodyWithCall(List<string> argsTemplateList, List<string> argsList, bool checkSerialize = true, string pushMsgFunc = "Send",
+            string fromServiceId = "0", string msgSeq = "0", string messageInvoker = "Service.MessageInvoker", string messageInvokerProxyId = "0")
+        {
+            var data = $@"
+            var ex = false;
+            try
+            {{
+    {MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize, pushMsgFunc, fromServiceId, msgSeq, messageInvoker, messageInvokerProxyId)}
+            }}
+            catch (Exception e)
+            {{
+                ex = true;
+                fromService.CheckSetRpcException(msgSeq, e);
+            }}
+            finally
+            {{
+                if (!ex)
+                {{
+                    fromService.CheckSetRpcTimeoutChecker(serviceId, msgSeq);
+                }}
+            }}
+";
+            return data;
+        }
+
         // ==================== Service 实现（全部 internal） ====================
         // Send 保持 static
 
@@ -106,27 +147,27 @@ namespace ZFSourceGenerator
             var func = $@"
     internal static void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null)
     {{
-{this.MakeMessageHandleBody(argsTemplateList, argsList)}
+{this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList)}
     }}
 
     internal static void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header = null)
     {{
-{this.MakeMessageHandleBody(argsTemplateList, argsList, messageInvoker: "messageInvoker", messageInvokerProxyId: "ProxyId")}
+{this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList, messageInvoker: "messageInvoker", messageInvokerProxyId: "ProxyId")}
     }}
 
     internal static void SendRaw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null)
     {{
-{this.MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "SendRaw", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "SendRaw", messageInvoker: "Service.InternalMessageInvoker")}
     }}
 
     internal static void SendQueue0{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null)
     {{
-{this.MakeMessageHandleBody(argsTemplateList, argsList, pushMsgFunc: "PushQueue0Message", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList, pushMsgFunc: "PushQueue0Message", messageInvoker: "Service.InternalMessageInvoker")}
     }}
 
     internal static void SendQueue0Raw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null)
     {{
-{this.MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0MessageRaw", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0MessageRaw", messageInvoker: "Service.InternalMessageInvoker")}
     }}
 ";
             return func;
@@ -147,9 +188,9 @@ namespace ZFSourceGenerator
         {{
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(msgSeq);
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBody(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq")}
 
             return ts;
         }}
@@ -160,9 +201,9 @@ namespace ZFSourceGenerator
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(msgSeq);
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBody(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq")}
             return ts;
         }}
 
@@ -172,9 +213,9 @@ namespace ZFSourceGenerator
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(msgSeq);
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBody(argsTemplateList, argsList,
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList,
 fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoker", messageInvokerProxyId: "ProxyId")}
             return ts;
         }}
@@ -185,9 +226,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(msgSeq);
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "SendRaw", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "SendRaw", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
             return ts;
         }}
 
@@ -197,9 +238,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(msgSeq);
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0Message", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0Message", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
             return ts;
         }}
 
@@ -209,9 +250,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(msgSeq);
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0MessageRaw", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0MessageRaw", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
             return ts;
         }}
 ";
@@ -308,6 +349,7 @@ using MessagePack;
 using System.Buffers;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.Tasks;
+using Proxar.Logging;
 
 namespace Proxar.ServiceCore;
 

@@ -20,6 +20,7 @@ using FluentAssertions;
 using Proxar.IdGenerator;
 using Proxar.ServiceCore;
 using Proxar.Tasks;
+using Proxar.Time;
 using Proxar.Timer;
 using Proxar.Utilities;
 
@@ -136,9 +137,9 @@ public partial class TestService : ServiceBase
     private async ZFTask Timer_Delay_DelaySucc()
     {
         var msTime = 500;
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         await TimerHelper.Delay(msTime);
-        var end = TimeHelper.GetMSSecond();
+        var end = FrameTimeHelper.GetMilliSeconds();
         var time = end - start;
         //time.Should().BeLessThanOrEqualTo(msTime + 100);
         time.Should().BeGreaterThanOrEqualTo(msTime);

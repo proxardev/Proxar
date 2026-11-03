@@ -19,8 +19,9 @@
 using Proxar.ActorSingletonCore.Interfaces;
 using Proxar.AppHost;
 using Proxar.AppHost.Interfaces;
+using Proxar.ServiceCore.Rpc;
 using Proxar.ServiceSynchronizationContext;
-using Proxar.Utilities;
+using Proxar.Time;
 
 namespace Proxar.ServiceCore;
 
@@ -33,13 +34,50 @@ internal static class ActorThreadScope
     public static List<IActorSingleton?> ActorSingletonList = null!;
 
     [ThreadStatic]
-    public static int ExpireAt = 0;
+    public static long expireAt = 0;
+    public static long ExpireAt
+    {
+        get
+        {
+            if (expireAt == 0)
+            {
+                expireAt = FrameTimeHelper.GetSeconds();
+            }
+            return expireAt;
+        }
+    }
 
     [ThreadStatic]
     public static ServiceBase Service = null!;
 
     [ThreadStatic]
     private static IServiceGroup serviceGroup = null!;
+
+    [ThreadStatic]
+    internal static long SecondsCache;
+    [ThreadStatic]
+    internal static long MilliSecondsTimeCache;
+
+    [ThreadStatic]
+    public static int Version;
+    [ThreadStatic]
+    internal static string? RpcServiceName;
+    [ThreadStatic]
+    internal static string? RpcMethodName;
+    [ThreadStatic]
+    internal static long SpecialRpcTimeout;
+    internal static long RpcTimeout
+    {
+        get
+        {
+            var value = SpecialRpcTimeout;
+            if (value != 0)
+            {
+                return value;
+            }
+            return RpcConfig.GlobalRpcTimeoutSeconds;
+        }
+    }
 
 
     public static IServiceGroup ServiceGroup => serviceGroup ?? GetDefaultServiceGroup();
@@ -72,20 +110,22 @@ internal static class ActorThreadScope
             .GetSynchronization<ActorSynchronizationContext>()!;
         ActorSingletonList = actorSynchronizationContext.ActorSingletons;
         Service = actorSynchronizationContext.GetService();
-
-        ExpireAt = TimeHelper.GetSecond() + CacheLiveTime;
-
         OperateServiceId = Service.GetServiceId();
         serviceGroup = Service.ServiceGroup;
-
     }
 
     public static void UnbindActor()
     {
         ActorSingletonList = null!;
         Service = null!;
-        ExpireAt = 0;
         OperateServiceId = 0;
+    }
+
+    public static void OnBeginTask()
+    {
+        expireAt = 0;
+        SecondsCache = 0;
+        MilliSecondsTimeCache = 0;
     }
 
 }

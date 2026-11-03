@@ -56,6 +56,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallReponseServiceBenchMark
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallReponseServiceTimerBenchMark", "tests\TestDemo\CallReponseServiceTimerBenchMark\CallReponseServiceTimerBenchMark.csproj", "{1A0A9387-B4F3-4DAE-BDA4-1D1CCE6D403C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CallTimerBenchMark", "tests\TestDemo\CallTimerBenchMark\CallTimerBenchMark.csproj", "{FD198CF8-E595-499A-BD18-3F70BAAFA77C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -126,6 +128,10 @@ Global
 		{1A0A9387-B4F3-4DAE-BDA4-1D1CCE6D403C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1A0A9387-B4F3-4DAE-BDA4-1D1CCE6D403C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1A0A9387-B4F3-4DAE-BDA4-1D1CCE6D403C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FD198CF8-E595-499A-BD18-3F70BAAFA77C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FD198CF8-E595-499A-BD18-3F70BAAFA77C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FD198CF8-E595-499A-BD18-3F70BAAFA77C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FD198CF8-E595-499A-BD18-3F70BAAFA77C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -154,6 +160,7 @@ Global
 		{8A2F9E2C-33AB-4468-A7E1-3AD6247C4A75} = {3C64D4E1-2E65-4A52-8CD5-C5E17FF1FEA5}
 		{9DD85A30-75FB-438C-93D9-E9D730DBD4BC} = {3C64D4E1-2E65-4A52-8CD5-C5E17FF1FEA5}
 		{1A0A9387-B4F3-4DAE-BDA4-1D1CCE6D403C} = {3C64D4E1-2E65-4A52-8CD5-C5E17FF1FEA5}
+		{FD198CF8-E595-499A-BD18-3F70BAAFA77C} = {3C64D4E1-2E65-4A52-8CD5-C5E17FF1FEA5}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {8D196C05-B01E-4D4C-8168-81BEBA88E284}

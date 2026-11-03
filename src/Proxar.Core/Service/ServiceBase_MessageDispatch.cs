@@ -16,10 +16,14 @@
  */
 
 
-using Proxar.CachePool.Interfaces;
+using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
+using Proxar.ServiceCore.Router;
+using Proxar.ServiceCore.Rpc;
 using Proxar.Tasks;
+using Proxar.Time;
+using Proxar.Utilities;
 using System.Net.Sockets;
 namespace Proxar.ServiceCore;
 
@@ -34,27 +38,36 @@ public abstract partial class ServiceBase
     private Dictionary<Type, IPendingTable> penddingTable = new();
     private Dictionary<long, IPendingTable> mesSeq2penddingTable = new();
 
+
     private PendingTable<T> GetTable<T>()
     {
         var type = typeof(T);
         if (!penddingTable.ContainsKey(type))
         {
-            penddingTable[type] = new PendingTable<T>();
+            penddingTable[type] = new PendingTable<T>(this.GetServiceId());
         }
         return (penddingTable[type] as PendingTable<T>)!;
     }
 
-    internal ZFTask<T> SetPendingTable<T>(long msgSeq)
+    internal ZFTask<T> SetPendingTable<T>(long toServiceId, long rpcId)
     {
         var table = GetTable<T>();
         var task = ZFTask<T>.CreateZFTask();
         //this.SetMsgCallResultType(msgSeq, typeof(T));
-        table.Add(msgSeq, task);
-        mesSeq2penddingTable[msgSeq] = table;
+        var rpcData = new RpcPendingData<T>()
+        {
+            ServiceName = ActorThreadScope.RpcServiceName!,
+            MethodName = ActorThreadScope.RpcMethodName!,
+            ToServiceId = toServiceId,
+            Task = task,
+        };
+        table.Add(rpcId, rpcData);
+        mesSeq2penddingTable[rpcId] = table;
+        //RpcCheckTimer.Current.Enqueue(rpcId, FrameTimeHelper.GetSeconds() + 60);
         return task;
     }
 
-    internal IPendingTable? PopPenddingTableByMsgSeq(long msgSeq)
+    internal IPendingTable? PopPendingTableByMsgSeq(long msgSeq)
     {
         var table = mesSeq2penddingTable!.GetValueOrDefault(msgSeq);
 
@@ -62,31 +75,25 @@ public abstract partial class ServiceBase
         return table;
     }
 
-    //protected string? GetCallResultTypeStringName(Type type)
-    //{
-    //    var table = this.GetType2StringNameDict();
-    //    return table!.Get(type);
-    //}
-
-    //protected abstract Dictionary<Type, string> GetType2StringNameDict();
-
-    private void SetMsgCallResultType(long msgSeq, Type type)
+    internal bool IsPending(long rpcId)
     {
-        _msgSeq2TypeTable[msgSeq] = type;
+        return mesSeq2penddingTable.ContainsKey(rpcId);
     }
 
-    private Type? GetMsgCallResultType(long msgSeq)
+    internal void CheckSetRpcTimeoutChecker(long targetSerivceId, long rpcId)
     {
-        if (!_msgSeq2TypeTable.ContainsKey(msgSeq))
+        if (!RpcConfig.IsLocalRpcCheckTimeout && ServiceRouterHelper.IsLocalService(targetSerivceId))
         {
-            return null;
+            return;
         }
-        return _msgSeq2TypeTable[msgSeq];
+        var timeout = ActorThreadScope.RpcTimeout;
+        RpcCheckTimer.Current.Enqueue(rpcId, FrameTimeHelper.GetSeconds() + timeout);
     }
 
-    private void RemoveMsgCallResultType(long msgSeq)
+    internal void CheckSetRpcException(long rpcId, Exception ex)
     {
-        this._msgSeq2TypeTable.Remove(msgSeq);
+        var penddingTable = this.PopPendingTableByMsgSeq(rpcId);
+        penddingTable?.SetException(rpcId, ex);
     }
 
     /// <summary>
@@ -106,6 +113,7 @@ public abstract partial class ServiceBase
         var proto = msg.GetProto();
         try
         {
+            ActorThreadScope.OnBeginTask();
             this.Dispatch(proto, msg);
         }
         catch (Exception e)
@@ -115,18 +123,16 @@ public abstract partial class ServiceBase
         }
         finally
         {
-            if (this.curMessage is IPoolable2 poolable)
-            {
-                poolable.ReturnToPool();
-            }
-            else
-            {
-                this.curMessage!.Dispose();
-            }
+            this.curMessage.CheckReturnOrDispose();
             this.curMessage = default;
             this.curMsgSourceServiceId = 0;
             this.curMsgSeq = 0;
         }
+    }
+
+    private void HandleNotExistProto(int proto, IServiceMessage message)
+    {
+        throw new ServiceProtoMissingException(this.GetType().Name, this.GetServiceId(), this.curMsgSourceServiceId, message.GetProto());
     }
 
     private void HandleDispatchError(Exception exception)
@@ -144,9 +150,7 @@ public abstract partial class ServiceBase
         {
             return;
         }
-        var header = MessageHeader.Rent();
-        header.Set(HeaderSlot.Seq, this.curMsgSeq);
-        Service.Send(this.curMsgSourceServiceId, ProtoBase.RpcCallbackError, exception.Message, header: header);
+        Service.TryResponseException(this.curMsgSourceServiceId, this.curMsgSeq, this.curMessage!, exception);
     }
 
 #pragma warning disable P0004 // 服务方法保留协议约束
@@ -252,7 +256,7 @@ public abstract partial class ServiceBase
     /// <param name="serviceMessage">包含响应数据的服务消息。</param>
     protected virtual void OnRpcCallBack(long msgSeq, IServiceMessage serviceMessage)
     {
-        var penddingTable = this.PopPenddingTableByMsgSeq(msgSeq);
+        var penddingTable = this.PopPendingTableByMsgSeq(msgSeq);
         penddingTable?.SetResult(msgSeq, serviceMessage);
     }
 
@@ -263,8 +267,9 @@ public abstract partial class ServiceBase
     /// <param name="serviceMessage">包含异常信息的服务消息。</param>
     protected virtual void OnRpcCallBackError(long msgSeq, IServiceMessage serviceMessage)
     {
-        var penddingTable = this.PopPenddingTableByMsgSeq(msgSeq);
-        penddingTable?.SetException(msgSeq, serviceMessage);
+        var (code, exceptionMsg) = serviceMessage.DeserializeArgs<Proxar.ServiceCore.Rpc.RpcCode, System.String>();
+        var penddingTable = this.PopPendingTableByMsgSeq(msgSeq);
+        penddingTable?.SetException(msgSeq, code, exceptionMsg);
     }
 
     private void InitService()

@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging;
 using Proxar.Logging;
 using Proxar.Network;
 using Proxar.ServiceCore;
+using Proxar.ServiceCore.Rpc;
 
 namespace Proxar.AppHost;
 
@@ -58,6 +59,14 @@ public partial class AppHostBuilder
     public AppHostBuilder ConfigureLogger(Action<LoggerConfigBuilder> action)
     {
         var builder = new LoggerConfigBuilder();
+        action.Invoke(builder);
+        builder.Apply();
+        return this;
+    }
+
+    public AppHostBuilder ConfigureRpcConfig(Action<RpcConfigBuilder> action)
+    {
+        var builder = new RpcConfigBuilder();
         action.Invoke(builder);
         builder.Apply();
         return this;

@@ -16,7 +16,7 @@
  */
 
 
-using Proxar.Core.Extensions;
+using Proxar.Logging;
 using Proxar.Network.Interfaces;
 using Proxar.ServiceCore;
 using Proxar.ServiceCore.Interfaces;
@@ -52,11 +52,31 @@ internal partial class ClusterBus : ServiceBase, IKnownService
 
     private async ZFTask TryConnect(long workerId)
     {
-        var (ip, port) = ChannelConfig.EndpointResolver.Resolve(workerId);
-        var channel = await ChannelConfig.ChannelFactory.CreateChannel(ip, port);
-        channels[workerId] = channel;
-        var tasks = waitCreate!.Get(workerId);
-        if (tasks != null)
+        try
+        {
+            var (ip, port) = ChannelConfig.EndpointResolver.Resolve(workerId);
+            var channel = await ChannelConfig.ChannelFactory.CreateChannel(ip, port);
+            channels[workerId] = channel;
+        }
+        catch (Exception e)
+        {
+            if (waitCreate.Remove(workerId, out var tasks2))
+            {
+                foreach (var task in tasks2)
+                {
+                    try
+                    {
+                        task.SetException(e);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            }
+            ProxarLogger.Error(e);
+            return;
+        }
+        if (waitCreate.Remove(workerId, out var tasks))
         {
             foreach (var task in tasks)
             {
@@ -67,11 +87,20 @@ internal partial class ClusterBus : ServiceBase, IKnownService
 
     [ServiceMethod(1)]
     [ServiceMethodAction(true, true)]
-    private async ZFTask Send(long workerId, INetMessage message)
+    private async ZFTask Send(long workerId, IServiceMessage message)
     {
-        await TryGetOrCreateChannel(workerId);
-        var channel = channels[workerId];
-        channel.Send(message);
+        try
+        {
+            var netMessage = (INetMessage)message;
+            await TryGetOrCreateChannel(workerId);
+            var channel = channels[workerId];
+            channel.Send(netMessage);
+        }
+        catch (Exception e)
+        {
+            Service.TryResponseException(message.GetFromServiceId(), message.GetSeq(), message, e);
+            throw;
+        }
     }
 
 }

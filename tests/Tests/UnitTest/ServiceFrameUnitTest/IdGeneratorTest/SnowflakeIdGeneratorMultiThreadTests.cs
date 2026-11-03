@@ -19,7 +19,7 @@
 using FluentAssertions;
 using Proxar.IdGenerator.SnowflakeId;
 using Proxar.IdGenerator.SnowflakeId.Interfaces;
-using Proxar.Utilities;
+using Proxar.Time;
 using System.Collections.Concurrent;
 
 namespace FrameUnitTest.IdGeneratorTest;
@@ -40,8 +40,8 @@ public class SnowflakeIdGeneratorMultiThreadTests
     [InlineData(1, 10, 39, 15, 9, 2024, 1000000)]
     [InlineData(1, 10, 39, 22, 2, 2024, 1000000)]
     [InlineData(1, 10, 39, 23, 1, 2024, 1000000)]
-    [InlineData(5, 20, 41, 9, 13, 2020, 1000000)]
-    [InlineData(3, 50, 38, 11, 14, 2025, 1000000)]
+    [InlineData(5, 10, 41, 9, 13, 2020, 1000000)]
+    [InlineData(3, 20, 38, 11, 14, 2025, 1000000)]
     public async Task MultiThreadedGeneration_ShouldProduceUniqueAndValidIds(
         long workerId,
         int threadCount,

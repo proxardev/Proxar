@@ -18,7 +18,7 @@
 
 using Proxar.CachePool;
 using Proxar.CachePool.Interfaces;
-using Proxar.Core;
+using Proxar.CustomAttribute;
 using Proxar.Utilities;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
@@ -39,6 +39,8 @@ public abstract class ZFTaskBase<TSelf> : AbstractPoolable<TSelf>, IResettablePo
     private Action? action;
     private ExceptionDispatchInfo? exceptionInfo = null;
     protected ZFTaskState state;
+
+    internal IAsyncStateMachine? stateMachine = null;
 
     /// <summary>
     /// 获取一个值，指示任务是否已完成（成功、失败或取消）。
@@ -103,6 +105,7 @@ public abstract class ZFTaskBase<TSelf> : AbstractPoolable<TSelf>, IResettablePo
     /// <inheritdoc/>
     public void Reset()
     {
+        this.stateMachine = null;
         this.state = ZFTaskState.Pending;
         this.action = null;
         this.exceptionInfo = null;
@@ -123,6 +126,11 @@ public abstract class ZFTaskBase<TSelf> : AbstractPoolable<TSelf>, IResettablePo
     public void OnCompleted(Action continuation)
     {
         this.UnsafeOnCompleted(continuation);
+    }
+
+    public void OnCompleted<TStateMachine>(ref TStateMachine asyncStateMachine) where TStateMachine : IAsyncStateMachine
+    {
+        this.stateMachine = asyncStateMachine;
     }
 
     /// <summary>
@@ -154,6 +162,12 @@ public abstract class ZFTaskBase<TSelf> : AbstractPoolable<TSelf>, IResettablePo
         var continuation = this.action;
         this.action = null;
         continuation?.Invoke();
+        if (this.stateMachine != null)
+        {
+            var machine = this.stateMachine;
+            this.stateMachine = null;
+            machine.MoveNext();
+        }
     }
 
     /// <summary>
@@ -188,6 +202,12 @@ public abstract class ZFTaskBase<TSelf> : AbstractPoolable<TSelf>, IResettablePo
         var continuation = this.action;
         this.action = null;
         continuation?.Invoke();
+        if (this.stateMachine != null)
+        {
+            var machine = this.stateMachine;
+            this.stateMachine = null;
+            machine.MoveNext();
+        }
     }
 
     /// <summary>
@@ -197,5 +217,6 @@ public abstract class ZFTaskBase<TSelf> : AbstractPoolable<TSelf>, IResettablePo
     {
         this.state = ZFTaskState.Canceled;
         this.action = null;
+        this.stateMachine = null;
     }
 }

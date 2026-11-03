@@ -3,7 +3,9 @@ This file lists all direct and transitive package dependencies and their license
 Because this package only declares dependency version requirements and does not include their binaries, full license texts are not included.
 Please refer to the linked license files for complete terms.
 
-+---------+---------+----------------------------+
-| Package | Version | License Information Origin |
-+---------+---------+----------------------------+
-+---------+---------+----------------------------+
++-----------------------------+---------+----------------------------+------------------------------------------------------------+------------------------------------------------------------+------------------------------------------------+-----------+---------------------+
+| Package                     | Version | License Information Origin | License Expression                                         | License Url                                                | Copyright                                      | Authors   | Package Project Url |
++-----------------------------+---------+----------------------------+------------------------------------------------------------+------------------------------------------------------------+------------------------------------------------+-----------+---------------------+
+| Microsoft.NETCore.Platforms | 1.1.0   | Url                        | http://go.microsoft.com/fwlink/?LinkId=329770              | http://go.microsoft.com/fwlink/?LinkId=329770              | © Microsoft Corporation.  All rights reserved. | Microsoft | https://dot.net/    |
+| NETStandard.Library         | 2.0.3   | Url                        | https://github.com/dotnet/standard/blob/master/LICENSE.TXT | https://github.com/dotnet/standard/blob/master/LICENSE.TXT | .NET Foundation and Contributors               | Microsoft | https://dot.net/    |
++-----------------------------+---------+----------------------------+------------------------------------------------------------+------------------------------------------------------------+------------------------------------------------+-----------+---------------------+

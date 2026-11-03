@@ -61,6 +61,10 @@ internal static class WorkerSignal
 
     internal static int ReadyDepth => Volatile.Read(ref _readyDepth);
 
+    internal static ThreadStateRecord[] ThreadStateRecords = null!;
+
+
+
     internal static void Register(ServiceWorkerThread w)
     {
         int i = Interlocked.Increment(ref _workerCount) - 1;
@@ -71,6 +75,8 @@ internal static class WorkerSignal
     }
 
     internal static void OnWorkerStarted() => Interlocked.Increment(ref _awake);
+
+    private const int ServiceWakeThreadCnt = 2;
 
     /// <summary>服务进入全局就绪队列后调用（在入队之后）。</summary>
     internal static void OnServiceReady()
@@ -83,6 +89,10 @@ internal static class WorkerSignal
             _sNoNeed[Stripe()]++;
             return;                               // 醒着的够用 → 一个都不叫
         }
+        if (awake >= ServiceWakeThreadCnt)
+        {
+            return;
+        }
         int parked = Volatile.Read(ref _parked);
         if (parked <= 0)
         {
@@ -90,12 +100,17 @@ internal static class WorkerSignal
         }
         int toWake = need < parked ? need : parked;
         toWake = toWake > 0 ? 1 : 0;
+        int reCheckAwake = Volatile.Read(ref _awake);
+        if (reCheckAwake != awake)
+        {
+            return;
+        }
         _sWakeReq[Stripe()]++;
         WakeSome(toWake);
     }
 
     /// <summary>定向叫醒至多 count 个已经睡着的线程（轮转挑选，负载均摊）。</summary>
-    private static void WakeSome(int count)
+    internal static void WakeSome(int count)
     {
         var workers = _workers;
         int n = Volatile.Read(ref _workerCount);

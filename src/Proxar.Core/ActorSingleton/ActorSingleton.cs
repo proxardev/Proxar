@@ -20,7 +20,6 @@ using Proxar.ActorSingletonCore.Interfaces;
 using Proxar.Core;
 using Proxar.ServiceCore;
 using Proxar.Utilities;
-using System.Runtime.CompilerServices;
 namespace Proxar.ActorSingletonCore;
 
 
@@ -52,18 +51,6 @@ public abstract class ActorSingleton<TSelf> :
 
     [ThreadStatic]
     private static TSelf actorSingletonCache = null!;
-
-    /// <summary>
-    /// 获取当前 Actor 的单例实例。此属性不使用线程本地缓存，每次都从 Actor 上下文中获取。
-    /// </summary>
-    public static TSelf CurrentWithNotCache
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get
-        {
-            return GetActorSingletonFromActor();
-        }
-    }
 
     /// <summary>
     /// 获取当前 Actor 的单例实例，优先使用线程本地缓存以提高性能。

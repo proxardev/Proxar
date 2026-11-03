@@ -22,6 +22,28 @@ namespace MemoryLeakTests;
 
 public static class MemoryDiagnostics
 {
+    public static void ForceFullGarbageCollection()
+    {
+        ForceFullGarbageCollection2();
+        ForceFullGarbageCollection2();
+        ForceFullGarbageCollection2();
+    }
+    public static void ForceFullGarbageCollection2()
+    {
+        // 1. 第一次回收：回收所有代际的普通垃圾对象
+        GC.Collect();
+
+        // 2. 等待终结器线程执行完毕：处理带有 ~Finalize() 的对象
+        GC.WaitForPendingFinalizers();
+
+        // 3. 第二次回收：回收因终结器执行而新产生的垃圾（如被释放的非托管资源包装对象）
+        GC.Collect();
+
+        // 4. (可选但推荐) 压缩大对象堆，消除 LOH 碎片导致的“假性泄漏”
+        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect();
+    }
+
     /// <summary>
     /// 获取稳定的内存快照（多次采样取最小值，剔除GC抖动）
     /// </summary>
@@ -29,6 +51,7 @@ public static class MemoryDiagnostics
     {
         GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
         //var snapshot = dotMemory.Check();
+        ForceFullGarbageCollection();
         for (int i = 0; i < samples; i++)
         {
             // 强制完全GC（2轮确保Finalizer对象也被清理）

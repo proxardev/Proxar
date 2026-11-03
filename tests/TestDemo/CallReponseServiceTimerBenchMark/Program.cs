@@ -30,6 +30,10 @@ internal class Program
             {
                 hostCluster.AddServiceGroupStartAction(async serviceId =>
                 {
+                    var collectServiceId = Service.CreateService<CollectService>();
+                    Service.GetServiceProxy<CollectServiceProxy>(collectServiceId).Loop();
+
+
                     var serviceIds = new List<long>();
                     for (int i = 0; i < 10000; i++)
                     {
@@ -39,7 +43,8 @@ internal class Program
                     foreach (var testServiceId in serviceIds)
                     {
                         var proxy = Service.GetServiceProxy<TestServiceProxy>(testServiceId);
-                        proxy.LoopTimerCall(serviceIds);
+                        proxy.SetCollectServiceId(collectServiceId);
+                        proxy.LoopCallRpc(serviceIds);
                     }
                 });
             })

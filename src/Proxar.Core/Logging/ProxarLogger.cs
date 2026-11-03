@@ -18,7 +18,8 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Proxar.Utilities;
+using Proxar.ServiceSynchronizationContext;
+using Proxar.Time;
 using System.Diagnostics;
 
 namespace Proxar.Logging;
@@ -59,10 +60,10 @@ public static class ProxarLogger
     /// 全局异常回调，在 <see cref="Error(Exception, string)"/> 或 <see cref="Error(Exception)"/> 被调用时触发。
     /// 通过 <see cref="LoggerConfigBuilder.SetErrorAction"/> 设置。
     /// </summary>
-    public static Action<Exception, string>? ErrorAction { get; private set; } = null;
+    private static Action<Exception, string>? ErrorAction { get; set; } = null;
 
     /// <summary>
-    /// （内部使用）设置全局异常回调。
+    /// （内部使用）设置全局异常回调。注意需要保证线程安全。
     /// </summary>
     internal static void SetErrorAction(Action<Exception, string> action)
     {
@@ -75,7 +76,7 @@ public static class ProxarLogger
     [Conditional("Debug")]
     public static void Console(string message)
     {
-        System.Console.WriteLine($"{TimeHelper.MilliTimeStr()} {message}");
+        System.Console.WriteLine($"{TimeHelper.MilliSecondTimeStr()} {message}");
     }
 
     /// <summary>
@@ -113,7 +114,16 @@ public static class ProxarLogger
         var oldMsg = message;
         message = $"{message}\n{ex.ToString()}";
         Default.LogError(ex, message);
-        ErrorAction?.Invoke(ex, oldMsg);
+
+        var actorSynchronizationContext = SynchronizationContextHelper.GetSynchronization<ActorSynchronizationContext>();
+        if (actorSynchronizationContext != null && actorSynchronizationContext.ErrorAction != null)
+        {
+            actorSynchronizationContext.ErrorAction.Invoke(ex, "");
+        }
+        else
+        {
+            ErrorAction?.Invoke(ex, "");
+        }
     }
 
     /// <summary>
@@ -121,8 +131,6 @@ public static class ProxarLogger
     /// </summary>
     public static void Error(Exception ex)
     {
-        var message = ex.ToString();
-        Default.LogError(message);
-        ErrorAction?.Invoke(ex, "");
+        Error(ex, "");
     }
 }

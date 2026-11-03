@@ -20,6 +20,7 @@ using FluentAssertions;
 using Proxar.ActorSingletonCore;
 using Proxar.ServiceCore;
 using Proxar.Tasks;
+using Proxar.Time;
 using Proxar.Timer;
 using Proxar.Timer.Interfaces;
 using Proxar.Utilities;
@@ -65,7 +66,6 @@ public class TestTimerEntity : TimerBase
 
 }
 
-
 internal partial class TestService_Timer : ServiceBase
 {
 
@@ -78,7 +78,7 @@ internal partial class TestService_Timer : ServiceBase
 
     private void CheckTimerCallBackCost(long start, int delayMilliSecond, int ratio = 90)
     {
-        var end = TimeHelper.GetMSSecond();
+        var end = FrameTimeHelper.GetMilliSeconds();
         var cost = end - start;
         var diff = Math.Abs(delayMilliSecond * ratio / 100.0);
         cost.Should().BeGreaterThanOrEqualTo(delayMilliSecond);
@@ -87,7 +87,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask Delay_ExecuteAfterDelay(int delayMilliSecond)
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
 
         await TimerClassAbstract.GetTimerObject().Delay(delayMilliSecond);
 
@@ -99,7 +99,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask MullDelay_ExecuteAfterDelay()
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var list = new List<int>();
 
         await TimerClassAbstract.GetTimerObject().Delay(30);
@@ -124,7 +124,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask LoopDelay_ExecuteAfterDelay(int loop)
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var delayTimes = 0;
         for (int i = 0; i < loop; i++)
         {
@@ -142,7 +142,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask TimerCallBack_CallBackSucc(int delayMilliSecond, int timerCnt = 1)
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var task = ZFTask.CreateZFTask();
         var execute = false;
         int execCnt = 0;
@@ -188,7 +188,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask TimerGenericCallBack_CallBackSucc(int delayMilliSecond, int timerCnt = 1)
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var task = ZFTask.CreateZFTask();
         var execute = false;
         int execCnt = 0;
@@ -239,7 +239,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask TimerCallBack_CallBackOnlyOne()
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var task = ZFTask.CreateZFTask();
         var execute = false;
         var execCnt = 0;
@@ -266,7 +266,7 @@ internal partial class TestService_Timer : ServiceBase
     [ServiceMethod]
     private async ZFTask TimerGenericCallBack_CallBackOnlyOne()
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var task = ZFTask.CreateZFTask();
         var execute = false;
         var execCnt = 0;
@@ -296,7 +296,7 @@ internal partial class TestService_Timer : ServiceBase
 
     private async ZFTask IntervalTimerCall_CallBackSucc(int delayMilliSecond, int timerCnt = 1)
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var task = ZFTask.CreateZFTask();
         var execute = false;
         int execCnt = 0;
@@ -335,7 +335,7 @@ internal partial class TestService_Timer : ServiceBase
 
     private async ZFTask GenericIntervalTimerCall_CallBackSucc<T>(T data, int delayMilliSecond, int timerCnt = 1)
     {
-        var start = TimeHelper.GetMSSecond();
+        var start = FrameTimeHelper.GetMilliSeconds();
         var task = ZFTask.CreateZFTask();
         var execute = false;
         int execCnt = 0;

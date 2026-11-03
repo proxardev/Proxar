@@ -16,13 +16,13 @@
  */
 
 
-namespace Proxar.Core;
+using Proxar.ServiceCore.Rpc;
 
-/// <summary>
-/// 指示 DocFX 文档生成器跳过此成员或类型，不为其生成 API 文档页面。
-/// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface |
-                AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Enum)]
-internal sealed class ExcludeFromDocAttribute : Attribute
+namespace Proxar.ServiceCore.CustomException;
+
+public class ServiceNotFoundException : ProxarServiceRpcException
 {
+    public ServiceNotFoundException(string message) : base(message) { }
+
+    public override RpcCode Code => RpcCode.ServiceNotFound;
 }

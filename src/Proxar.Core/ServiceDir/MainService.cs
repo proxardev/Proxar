@@ -15,10 +15,8 @@
  * limitations under the License.
  */
 
-
 namespace Proxar.ServiceCore;
 
 internal partial class MainService : ServiceBase
 {
 }
-

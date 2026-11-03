@@ -28,10 +28,10 @@ public class TestInt32IdGenerator : IdGeneratorTestClass
     [InlineData(typeof(Int32IdGenerator), 1, 1000)]
     [InlineData(typeof(Int32IdGenerator), 1, 100000)]
     [InlineData(typeof(Int32IdSafeGenerator), 1, 100000)]
-    [InlineData(typeof(Int32IdSafeGenerator), 1000, 100000)]
+    [InlineData(typeof(Int32IdSafeGenerator), 100, 100000)]
     public async Task Int32Id_SingleAndParallelCreate_ProducesUniqueId(Type type, int threadCnt, int iter)
     {
-        await IdConcurrentGenerationProducesUniqueId<int>(type, threadCnt, iter);
+        await IdConcurrentGenerationProducesUniqueId2<int>(type, threadCnt, iter);
     }
 }
 

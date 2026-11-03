@@ -16,80 +16,108 @@
  */
 
 
+using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Interfaces;
-using Proxar.Tasks;
+using Proxar.ServiceCore.Rpc;
 namespace Proxar.ServiceCore;
 
 
 
 internal sealed class PendingTable<T> : IPendingTable
 {
-    private readonly Dictionary<long, ZFTask<T>> _map = new();
-    // 改为内存池。
-    private readonly Queue<ZFTask<T>> _pool = new();
+    private readonly Dictionary<long, RpcPendingData<T>> _map = new();
 
-    public ZFTask<T> Rent()
-    {
-        //return new();
-        return _pool.TryDequeue(out var v) ? v : new();
-    }
-    public void Add(long session, ZFTask<T> vts) => _map[session] = vts;
+    private long serviceId = 0;
 
-    public bool TrySet(long session, IServiceMessage msg)
+    public PendingTable(long serviceId)
     {
-        var vts = _map!.GetValueOrDefault(session);
-        _map.Remove(session);
-        if (vts != null)
-        {
-            T value = msg.DeserializeArgs<T>();
-            vts.SetResult(value);
-            //_pool.Enqueue(vts);
-            return true;
-        }
-        return false;
-    }
-    public bool TrySetException(long session, Exception exception)
-    {
-        var vts = _map!.GetValueOrDefault(session);
-        _map.Remove(session);
-        if (vts != null)
-        {
-            vts.SetException(exception);
-            //_pool.Enqueue(vts);
-            return true;
-        }
-        return false;
+        this.serviceId = serviceId;
     }
 
-    public ZFTask<T>? PopPendingResultTask(long session)
-    {
-        var ts = _map!.GetValueOrDefault(session);
-        _map.Remove(session);
-        return ts;
-    }
+    internal void Add(long rpcId, RpcPendingData<T> rpcCheckData) => _map[rpcId] = rpcCheckData;
 
-    public void SetResult(long msgSeq, IServiceMessage msg)
+    //public bool TrySet(long rpcId, IServiceMessage msg)
+    //{
+    //    var vts = _map!.GetValueOrDefault(rpcId);
+    //    _map.Remove(rpcId);
+    //    if (vts != null)
+    //    {
+    //        T value = msg.DeserializeArgs<T>();
+    //        vts.SetResult(value);
+    //        //_pool.Enqueue(vts);
+    //        return true;
+    //    }
+    //    return false;
+    //}
+    //public bool TrySetException(long rpcId, Exception exception)
+    //{
+    //    var vts = _map!.GetValueOrDefault(rpcId);
+    //    _map.Remove(rpcId);
+    //    if (vts != null)
+    //    {
+    //        vts.SetException(exception);
+    //        //_pool.Enqueue(vts);
+    //        return true;
+    //    }
+    //    return false;
+    //}
+
+    //public ZFTask<T>? PopPendingResultTask(long rpcId)
+    //{
+    //    var ts = _map!.GetValueOrDefault(rpcId);
+    //    _map.Remove(rpcId);
+    //    return ts;
+    //}
+
+    public void SetResult(long rpcId, IServiceMessage msg)
     {
-        var task = _map!.GetValueOrDefault(msgSeq);
-        _map.Remove(msgSeq);
-        if (task == null)
+        if (!this._map.Remove(rpcId, out var data))
         {
             return;
         }
+        var task = data.Task;
         T value = msg.DeserializeArgs<T>();
         task.SetResult(value);
     }
 
-    public void SetException(long msgSeq, IServiceMessage msg)
+    public void SetException(long rpcId, Exception ex)
     {
-        var task = _map!.GetValueOrDefault(msgSeq);
-        _map.Remove(msgSeq);
-        if (task == null)
+        if (!this._map.Remove(rpcId, out var cache))
         {
             return;
         }
-        string errorInfo = msg.DeserializeArgs<string>();
-        var exception = new Exception(errorInfo);
-        task.SetException(exception);
+        var task = cache.Task;
+        task.SetException(ex);
+    }
+
+    public void SetException(long rpcId, RpcCode code, string exceptionMessage)
+    {
+        if (!this._map.Remove(rpcId, out var cache))
+        {
+            return;
+        }
+        var task = cache.Task;
+        exceptionMessage = $"{exceptionMessage}-ExtInfo:({cache.ServiceName}.{cache.MethodName})";
+        if (RpcExceptionFactory.TryCreate(code, exceptionMessage, out var rpcException))
+        {
+            task.SetException(rpcException!);
+        }
+        else
+        {
+            var exception = new Exception(exceptionMessage);
+            task.SetException(exception);
+        }
+    }
+
+    public void SetTimeout(long rpcId, long elapsedSeconds)
+    {
+        if (!this._map.Remove(rpcId, out var data))
+        {
+            return;
+        }
+        var task = data.Task;
+        var serviceId = ActorThreadScope.Service;
+        var ex = new ServiceRpcTimeoutException(this.serviceId, data.ToServiceId, rpcId, data.ServiceName, data.MethodName, elapsedSeconds);
+        task.SetException(ex);
     }
 }

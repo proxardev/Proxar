@@ -17,8 +17,6 @@
 
 
 
-using Proxar.IdGenerator.Interfaces;
-using Proxar.IdGenerator.SnowflakeId;
 using Proxar.ServiceCore;
 using TestShared;
 namespace ServiceIntegrationTesting.TestClass;
@@ -26,12 +24,14 @@ namespace ServiceIntegrationTesting.TestClass;
 
 public class TestClass_Message_S2S : TestClass_Message_Local
 {
-    private static readonly IIdGenerator<long> secondServiceGenerator = new SnowflakeIdGenerator(TestInitializer.SecondWorkerId, ServiceConfig.SnowflakeInfo);
-
     protected override void CreateServiceCallBack(long serviceId)
     {
-        var idGenerator = secondServiceGenerator;
-        var secondServiceId = ServiceManager.Instance.CreateService<TestService_ReceiveMessage>(idGenerator);
+        var secondServiceId = 0L;
+        TestInitializer.ClientServiceGroup.ServiceGroupExecute(
+            () =>
+            {
+                secondServiceId = ServiceManager.Instance.CreateService<TestService_ReceiveMessage>();
+            });
 
         var proxy = Service.GetServiceProxy<TestService_MessageProxy>(serviceId);
         proxy.SetTargetTestService(secondServiceId);

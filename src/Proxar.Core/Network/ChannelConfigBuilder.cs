@@ -53,8 +53,12 @@ public class ChannelConfigBuilder
     internal void Apply()
     {
         if (EndpointResolver != null)
+        {
             ChannelConfig.SetEndpointResolver(EndpointResolver);
+        }
         if (ChannelFactory != null)
+        {
             ChannelConfig.SetChannelFactory(ChannelFactory);
+        }
     }
 }

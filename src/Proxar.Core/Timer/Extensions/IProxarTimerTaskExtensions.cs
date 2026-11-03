@@ -16,35 +16,31 @@
  */
 
 
-using Proxar.CachePool.Interfaces;
+using HWT;
 using Proxar.CustomAttribute;
-using Proxar.Timer.Interfaces;
+using Proxar.Utilities;
 namespace Proxar.Timer.Extensions;
 
 internal static partial class IProxarTimerTaskExtensions
 {
-    public static void CheckReturnOrDispose(this IProxarTimerTask self)
-    {
-        if (self is IPoolable2 poolable2)
-        {
-            poolable2.ReturnToPool();
-        }
-        else if (self is IDisposable disposable)
-        {
-            disposable.Dispose();
-        }
-    }
+    //public static void CheckReturnOrDispose(this IProxarTimerTask self)
+    //{
+    //    if (self is IPoolable2 poolable2)
+    //    {
+    //        poolable2.ReturnToPool();
+    //    }
+    //    else if (self is IDisposable disposable)
+    //    {
+    //        disposable.Dispose();
+    //    }
+    //}
 
     [FunctionCache]
     internal static void CancelTimerCallBack(long id, TimerTask timerTask, bool cancel)
     {
         if (cancel)
         {
-
-            if (timerTask is IProxarTimerTask timerTask1)
-            {
-                timerTask1.CheckReturnOrDispose();
-            }
+            timerTask.CheckReturnOrDispose();
         }
     }
 }

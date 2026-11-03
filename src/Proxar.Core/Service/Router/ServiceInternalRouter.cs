@@ -17,6 +17,7 @@
 
 
 using Proxar.AppHost;
+using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Interfaces;
 
 namespace Proxar.ServiceCore.Router;
@@ -30,7 +31,7 @@ internal class ServiceInternalRouter : IInternalMessageInvoker
         var service = ServiceManager.Instance.GetService(serviceId);
         if (service == null)
         {
-            return;
+            throw new LocalServiceNotFoundException(serviceId, ProxyId, serviceMessage);
         }
         service.PushMessage(serviceMessage);
     }
@@ -40,7 +41,7 @@ internal class ServiceInternalRouter : IInternalMessageInvoker
         var service = ServiceManager.Instance.GetService(serviceId);
         if (service == null)
         {
-            return;
+            throw new LocalServiceNotFoundException(serviceId, ProxyId, serviceMessage);
         }
         service.PushQueue0Message(serviceMessage);
     }
@@ -51,12 +52,11 @@ internal class ServiceInternalRouter : IInternalMessageInvoker
         if (workerId == ProxarHost.Instance.AppOptions.WorkerId)
         {
             var service = ServiceManager.Instance.GetService(serviceId);
-            if (service != null)
+            if (service == null)
             {
-                service.PushQueue0Message(serviceMessage);
-                return;
+                throw new LocalServiceNotFoundException(serviceId, ProxyId, serviceMessage);
             }
-            return;
+            service.PushQueue0Message(serviceMessage);
         }
         ServiceRouterHelper.SendNet(serviceId, serviceMessage);
     }

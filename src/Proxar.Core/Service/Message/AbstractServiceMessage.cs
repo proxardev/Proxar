@@ -185,6 +185,13 @@ public abstract class AbstractServiceMessage : IServiceMessage
     /// <returns>一个 <see cref="MessagePackReader"/> 实例。</returns>
     public abstract MessagePackReader GetMessagePackReader();
 
+
+    protected T DeserializeArgs<T>(ref MessagePackReader reader, MessagePackSerializerOptions options)
+    {
+        var result = options.Resolver.GetFormatterWithVerify<T>().Deserialize(ref reader, options);
+        return result;
+    }
+
     /// <inheritdoc/>
     public virtual T DeserializeArgs<T>()
     {

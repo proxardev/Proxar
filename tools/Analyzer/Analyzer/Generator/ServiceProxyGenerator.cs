@@ -78,6 +78,7 @@ using System;
 using MessagePack;
 using System.Collections.Generic;
 using Proxar.ServiceCore;
+using Proxar.ServiceCore.Rpc;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.Tasks;
 
@@ -635,15 +636,21 @@ using System.Runtime.CompilerServices;
             .Select(x => $"{x.Name}").Prepend($"{proto}")
             .ToList();
         var args = string.Join(", ", argsList);
-        var sendStatement = GetServiceDispathMethodProxySendFunc(methodSymbol, methodType);
+        var sendStatement = GetServiceDispathMethodProxySendFunc(methodSymbol, methodType, out var isCall);
         var messageInvokerArgs = "";
         if (serviceProxyGenerationOptions != null && serviceProxyGenerationOptions.MessageInvoker != string.Empty)
         {
             messageInvokerArgs = $", {serviceProxyGenerationOptions.MessageInvoker}, ProxyId";
         }
+        var setRpcContext = "";
+        if (isCall)
+        {
+            setRpcContext = @$"RpcContext.Set(nameof({className}),nameof({methodSymbol.Name}));";
+        }
         var method = $@"
     {declarations}
     {{
+        {setRpcContext}
         {sendStatement}(ServiceId, {args}{messageInvokerArgs});
     }}
 ";
@@ -658,8 +665,9 @@ using System.Runtime.CompilerServices;
         public const int Queue0Raw = 4;
     }
 
-    public static string GetServiceDispathMethodProxySendFunc(IMethodSymbol methodSymbol, int methodType = 0)
+    public static string GetServiceDispathMethodProxySendFunc(IMethodSymbol methodSymbol, int methodType, out bool isCall)
     {
+        isCall = false;
         var send = "Send";
         var call = "Call";
         if (methodType == MethodTypeDef.Raw)
@@ -685,7 +693,8 @@ using System.Runtime.CompilerServices;
         }
         if (!methodSymbol.IsAsync)
         {
-            return $"return this.SecretService.Result<{returnType}>().{call}";
+            isCall = true;
+            return @$"return this.SecretService.Result<{returnType}>().{call}";
         }
 
         var namedType = methodSymbol.ReturnType as INamedTypeSymbol;
@@ -693,6 +702,7 @@ using System.Runtime.CompilerServices;
         {
             return $"this.SecretService.{send}";
         }
+        isCall = true;
         returnType = namedType.TypeArguments[0].ToDisplayString();
         return $"return this.SecretService.Result<{returnType}>().{call}";
     }
