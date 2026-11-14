@@ -21,7 +21,7 @@ using Proxar.Tasks;
 
 namespace Proxar.ServiceCore.Rpc;
 
-internal static class RpcHelper
+public static class RpcHelper
 {
     /// <summary>
     /// 结果转为RpcResult，不抛异常。

@@ -1,4 +1,8 @@
-- name: Docs
+- name: 介绍
+  href: index.md
+- name: 快速开始
+  href: articles/getting-started.md
+- name: 教程
   href: articles/
-- name: API
-  href: api/
+- name: API 参考
+  href: api/index.html

@@ -64,6 +64,11 @@ public partial class AppHostBuilder
         return this;
     }
 
+    /// <summary>
+    /// Configures the RPC configuration.
+    /// </summary>
+    /// <param name="action">The action.</param>
+    /// <returns></returns>
     public AppHostBuilder ConfigureRpcConfig(Action<RpcConfigBuilder> action)
     {
         var builder = new RpcConfigBuilder();

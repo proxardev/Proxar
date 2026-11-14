@@ -1,11 +1,27 @@
----
-_layout: landing
----
+## 这是什么？
 
-# This is the **HOMEPAGE**.
+Proxar 是一个轻量、高性能的 .NET Actor 服务框架。
 
-Refer to [Markdown](http://daringfireball.net/projects/markdown/) for how to write markdown files.
+框架使用多线程池并发调度多个 Actor，但每个 Actor 始终由单线程串行执行。因此 Actor 内部数据天然线程安全，处理消息时无需加锁（前提是不修改外部共享状态，如静态字段、单例数据）。
 
-## Quick Start Notes:
+## 核心特性
 
-1. Add images to the *images* folder if the file is referencing an image.
+- **Actor 模型** — 每个服务拥有独立消息队列和执行上下文，框架保证串行执行，内部数据无需加锁
+- **近零 GC** — 异步任务、RPC 请求、定时器等高频路径全部池化，结果消费后自动归还，长期运行几乎无内存分配压力
+- **方法即协议** — 在 Actor 上定义方法并打上标签即为 RPC 协议，调用方直接传参，像调用本地方法一样，无需手写消息类
+- **编译期安全** — 代理与消息封装由 Source Generator 自动生成，协议号重复、签名不匹配在编译期即报错，无运行时反射
+
+## 适用场景
+
+* ✅ 游戏服务器、实时仿真等高频低延迟的内部服务通信
+* ✅ 需要明确状态边界、希望避免锁竞争的模块
+
+## 环境要求
+
+- **目标框架**：.NET Standard 2.1
+- **推荐运行时**：.NET 8 LTS 或更高版本
+
+## 下一步
+
+- [快速开始](articles/getting-started.md) — 5 分钟跑通第一个服务
+- [API 参考](api/index.html) — 浏览全部类型与成员

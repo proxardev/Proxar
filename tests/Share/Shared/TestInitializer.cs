@@ -59,57 +59,57 @@ public static class TestInitializer
         {
             var host = AppHostBuilder.Instance;
             host.SetCommandLineArgs(args)
-                .ConfigureChannel(
-                    x =>
+            .ConfigureChannel(
+                x =>
+                {
+                    x.UseEndpointResolver(new EndpointResolver());
+                }
+            )
+            .ConfigureDefaultServiceGroup((serviceGroup) =>
+                {
+                    ServerServiceGroup = serviceGroup;
+                    serviceGroup.AddServiceGroupStartAction(async (serviceId) =>
                     {
-                        x.UseEndpointResolver(new EndpointResolver());
-                    }
-                )
-                .ConfigureDefaultServiceGroup((serviceGroup) =>
+                        await NetWorkV2Helper.ConfigureInternalNet();
+                        await NetWorkV2Helper.ConfigureExternalNet(onClientChannelConnectedCallback);
+                        var (secondIp, port) = ChannelConfig.EndpointResolver.Resolve(SecondWorkerId);
+                        await SocketServiceManager.InitializeInternalNetworkSocketService(secondIp, port);
+                        Service.CreateUniqueService<HelpTest_Service>();
+                        OnIniting?.Invoke();
+                        InitFinish.SetResult(true);
+                    });
+                }
+            )
+            .ConfigureMainThreadAction(() =>
+                {
+                }
+            )
+            .CreateServiceGroup(serviceGroup =>
+                {
+                    ClientServiceGroup = serviceGroup;
+                    serviceGroup.Flag = "Client";
+                    serviceGroup.WorkerId = SecondWorkerId;
+                }
+            )
+            .ConfigureLogger(loggerConfigbuilder =>
+                {
+                    var loggerFactory = LoggerFactory.Create(builder =>
                     {
-                        ServerServiceGroup = serviceGroup;
-                        serviceGroup.AddServiceGroupStartAction(async (serviceId) =>
+                        builder.ClearProviders();
+                        builder.AddNLog();
+                    });
+                    loggerConfigbuilder.SetLoggerFactory(loggerFactory)
+                    .SetErrorAction((e, msg) =>
+                    {
+                        if (!InitFinish.Task.IsCompleted)
                         {
-                            await NetWorkV2Helper.ConfigureInternalNet();
-                            await NetWorkV2Helper.ConfigureExternalNet(onClientChannelConnectedCallback);
-                            var (secondIp, port) = ChannelConfig.EndpointResolver.Resolve(SecondWorkerId);
-                            await SocketServiceManager.InitializeInternalNetworkSocketService(secondIp, port);
-                            Service.CreateUniqueService<HelpTest_Service>();
-                            OnIniting?.Invoke();
-                            InitFinish.SetResult(true);
-                        });
-                    }
-                )
-                .ConfigureMainThreadAction(() =>
-                    {
-                    }
-                )
-                .CreateServiceGroup(serviceGroup =>
-                    {
-                        ClientServiceGroup = serviceGroup;
-                        serviceGroup.Flag = "Client";
-                        serviceGroup.WorkerId = SecondWorkerId;
-                    }
-                )
-                .ConfigureLogger(loggerConfigbuilder =>
-                    {
-                        var loggerFactory = LoggerFactory.Create(builder =>
-                        {
-                            builder.ClearProviders();
-                            builder.AddNLog();
-                        });
-                        loggerConfigbuilder.SetLoggerFactory(loggerFactory)
-                        .SetErrorAction((e, msg) =>
-                        {
-                            if (!InitFinish.Task.IsCompleted)
-                            {
-                                InitFinish.SetException(e);
-                            }
-                            TestResultHelper.SetFinishTest(e);
-                        });
-                    }
-                )
-                .Build();
+                            InitFinish.SetException(e);
+                        }
+                        TestResultHelper.SetFinishTest(e);
+                    });
+                }
+            )
+            .Build();
 
         }
         catch (Exception e)

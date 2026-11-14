@@ -1,4 +1,6 @@
 apiRules:
+  - include:
+      uidRegex: ^Proxar\.(Core|Abstractions)\.
   - exclude:
       hasAttribute:
         uid: Proxar.Core.ExcludeFromDocAttribute

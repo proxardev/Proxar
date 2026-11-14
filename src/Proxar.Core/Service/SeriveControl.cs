@@ -117,16 +117,16 @@ public static partial class Service
     /// <summary>
     /// 获取指向指定服务的强类型代理实例。
     /// </summary>
-    /// <typeparam name="T">代理接口类型，必须实现 <see cref="IServiceProxy"/>。</typeparam>
+    /// <typeparam name="TProxy">代理接口类型，必须实现 <see cref="IServiceProxy"/>。</typeparam>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <returns>强类型代理实例。</returns>
-    public static T GetServiceProxy<T>(long serviceId) where T : IServiceProxy
+    public static TProxy GetServiceProxy<TProxy>(long serviceId) where TProxy : IServiceProxy
     {
-        var create = ProxyFactory<T>.Create;
+        var create = ProxyFactory<TProxy>.Create;
         if (create == null)
         {
-            RuntimeHelpers.RunClassConstructor(typeof(T).TypeHandle);
-            create = ProxyFactory<T>.Create;
+            RuntimeHelpers.RunClassConstructor(typeof(TProxy).TypeHandle);
+            create = ProxyFactory<TProxy>.Create;
         }
         return create.Invoke(serviceId);
     }

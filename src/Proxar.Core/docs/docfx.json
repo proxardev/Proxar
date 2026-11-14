@@ -4,9 +4,10 @@
     {
       "src": [
         {
-          "src": "..",
+          "src": "../../",
           "files": [
-            "**/*.csproj"
+            "**/Proxar.Core.csproj",
+            "**/Proxar.Abstractions.csproj"
           ]
         }
       ],
@@ -15,7 +16,13 @@
     }
   ],
   "build": {
+	
     "content": [
+		      {
+        "files": [ "index.md" ],
+        "src": "apiIndex",
+        "dest": "api"
+      },
       {
         "files": [
           "**/*.{md,yml}"
@@ -29,14 +36,15 @@
     "resource": [
       {
         "files": [
-          "images/**"
+          "images/**","custom.css"
         ]
       }
     ],
     "output": "_site",
     "template": [
       "default",
-      "modern"
+      "modern",
+	  "./custom"
     ],
     "globalMetadata": {
       "_appName": "Proxar",

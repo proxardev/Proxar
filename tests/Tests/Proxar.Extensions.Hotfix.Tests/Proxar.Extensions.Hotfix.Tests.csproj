@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Extensions\Proxar.Extensions.Hotfix\Proxar.Extension.Hotfix.csproj" />
     <ProjectReference Include="..\..\..\src\Proxar.Core\Proxar.Core.csproj" />
   </ItemGroup>
 

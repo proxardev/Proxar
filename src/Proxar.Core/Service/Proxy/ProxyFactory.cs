@@ -25,19 +25,19 @@ namespace Proxar.ServiceCore;
 
 
 
-public static class ProxyFactory<T> where T : IServiceProxyBase
+public static class ProxyFactory<TProxy> where TProxy : IServiceProxyBase
 {
     [AllowNull]
-    internal static Func<long, T> Create { get; private set; }
+    internal static Func<long, TProxy> Create { get; private set; }
     [AllowNull]
-    internal static Func<long, IMessageInvoker, T> CreateWithInvoker { get; private set; }
+    internal static Func<long, IMessageInvoker, TProxy> CreateWithInvoker { get; private set; }
 
-    public static void Register(Func<long, T> factory)
+    public static void Register(Func<long, TProxy> factory)
     {
         Create = factory;
     }
 
-    public static void RegisterCreateWithInvoker(Func<long, IMessageInvoker, T> factory)
+    public static void RegisterCreateWithInvoker(Func<long, IMessageInvoker, TProxy> factory)
     {
         CreateWithInvoker = factory;
     }
