@@ -24,7 +24,6 @@ namespace Proxar.ServiceCore.Interfaces;
 /// <remarks>
 /// <para>该接口继承自 <see cref="IServiceProxyBase"/>，并添加了静态工厂方法，用于创建代理实例。</para>
 /// <para>内部代理通常用于同一集群内不同服务之间的消息传递。</para>
-/// <para>此类代理的创建可通过 <see cref="Create(long)"/> 或 <see cref="Create(long, IMessageInvoker)"/> 完成。</para>
 /// </remarks>
 public interface IServiceProxy : IServiceProxyBase
 {
