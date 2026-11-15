@@ -17,6 +17,7 @@
 
 
 
+using Proxar.AppHost.ServiceGroup.Extensions;
 using Proxar.ServiceCore;
 using TestShared;
 namespace ServiceIntegrationTesting.TestClass;

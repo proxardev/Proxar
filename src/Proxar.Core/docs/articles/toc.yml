@@ -1,13 +1,19 @@
 
-- name: 快速开始
-  href: getting-started.md
-- name: Introduction
-  href: introduction.md
 - name: 服务
   href: Service.md
+- name: 服务消息
+  href: ServiceMessage.md
+- name: 启动配置
+  href: AppHostBuilder.md
 - name: Rpc
   href: Rpc.md
 - name: 定时器
   href: Timer.md
+- name: 服务级单例
+  href: ActorSingleton.md
+
 - name: 热更
   href: Hotfix.md
+  
+- name: 快速开始
+  href: getting-started.md

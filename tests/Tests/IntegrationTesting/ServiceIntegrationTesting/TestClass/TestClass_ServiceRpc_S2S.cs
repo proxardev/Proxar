@@ -16,11 +16,12 @@
  */
 
 
+using Proxar.AppHost.ServiceGroup.Extensions;
 using Proxar.ServiceCore;
 using TestShared;
 namespace ServiceIntegrationTesting.TestClass;
 
-public class TestClass_ServiceRpc_Local_S2S : TestClass_ServiceRpc_Local
+public class TestClass_ServiceRpc_S2S : TestClass_ServiceRpc_Local
 {
     protected override void CreateServiceCallBack(long serviceId)
     {

@@ -4,9 +4,10 @@
     <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+	  <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
-	<PropertyGroup>
+  <PropertyGroup>
 	  <Description>
 	  </Description>
 	  <Version>0.0.1</Version>

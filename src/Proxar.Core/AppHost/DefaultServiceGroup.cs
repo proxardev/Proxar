@@ -17,10 +17,13 @@
 
 
 using Proxar.AppHost.Interfaces;
+using Proxar.IdGenerator.Interfaces;
+using Proxar.ServiceCore;
 using Proxar.ServiceCore.GateWay;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Router;
 using Proxar.Tasks;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Proxar.AppHost;
 
@@ -35,7 +38,16 @@ public class DefaultServiceGroup : IServiceGroup
     public int GroupId { get; }
 
     /// <inheritdoc/>
-    public long WorkerId { get; set; }
+    public long WorkerId
+    {
+        get;
+        set
+        {
+            field = value;
+            ProxarHost.Instance.WorkerIdBitmap.Add((int)field);
+            ServiceIdGenerator = Service.GenerateServiceIdGenerator(field);
+        }
+    }
 
     /// <inheritdoc/>
     public IMessageInvoker Invoker { get; set; }
@@ -51,6 +63,9 @@ public class DefaultServiceGroup : IServiceGroup
 
     /// <inheritdoc/>
     public string Flag { get; set; } = string.Empty;
+
+    [AllowNull]
+    public IIdGenerator<long> ServiceIdGenerator { get; set; }
 
     private readonly List<Func<long, ZFTask>> startActions = new List<Func<long, ZFTask>>();
 

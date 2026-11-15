@@ -16,7 +16,7 @@
  */
 
 
-using Proxar.ServiceCore;
+using Proxar.IdGenerator.Interfaces;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.Tasks;
 
@@ -56,6 +56,8 @@ public interface IServiceGroup
     /// </summary>
     IMessageInvoker ExternalProxyInvoker { get; set; }
 
+    IIdGenerator<long> ServiceIdGenerator { get; set; }
+
     /// <summary>
     /// 获取或设置服务组的标志，通常用于区分服务组类型（如 "Server" 或 "Client"）。
     /// </summary>
@@ -78,29 +80,4 @@ public interface IServiceGroup
     /// </summary>
     /// <returns>启动回调列表。</returns>
     List<Func<long, ZFTask>> GetServiceGroupStartActions();
-
-    /// <summary>
-    /// 在当前服务组上下文中执行指定操作，确保操作执行期间 <see cref="ActorThreadScope"/> 中的服务组引用正确。
-    /// 操作完成后自动恢复原有的服务组上下文，即使发生异常也会恢复。
-    /// </summary>
-    /// <param name="action">要执行的操作。</param>
-    IServiceGroup ServiceGroupExecute(Action action)
-    {
-        var group = ActorThreadScope.ServiceGroup;
-        try
-        {
-            ActorThreadScope.ThreadServiceGroup = this;
-            action.Invoke();
-            return this;
-        }
-        catch (Exception)
-        {
-            ActorThreadScope.ThreadServiceGroup = group;
-            throw;
-        }
-        finally
-        {
-            ActorThreadScope.ThreadServiceGroup = group;
-        }
-    }
 }

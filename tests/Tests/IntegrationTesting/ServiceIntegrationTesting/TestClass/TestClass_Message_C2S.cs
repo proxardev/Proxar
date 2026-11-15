@@ -17,6 +17,7 @@
 
 
 using Proxar.AppHost;
+using Proxar.AppHost.ServiceGroup.Extensions;
 using Proxar.Network;
 using Proxar.Network.Interfaces;
 using Proxar.ServiceCore;

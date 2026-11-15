@@ -40,12 +40,15 @@ public class ProxarHost : Singleton<ProxarHost>
     /// <summary>
     /// 获取或设置全局的雪花算法 ID 生成器。
     /// </summary>
-    public IIdGenerator<long> SnowflakeIdGenerator { get; set; } = null!;
+    internal IIdGenerator<long> SnowflakeIdGenerator { get; set; } = null!;
 
     /// <summary>
     /// 获取当前应用的配置选项，在宿主启动时由命令行参数和配置文件填充。
     /// </summary>
     public AppOptions AppOptions { get; private set; } = null!;
+
+
+    internal WorkerIdBitmap WorkerIdBitmap = new WorkerIdBitmap(ServiceConfig.workerIdBits);
 
     internal void GameInit()
     {

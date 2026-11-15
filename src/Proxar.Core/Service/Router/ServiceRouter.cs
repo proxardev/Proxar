@@ -16,7 +16,6 @@
  */
 
 
-using Proxar.AppHost;
 using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Interfaces;
 
@@ -27,13 +26,7 @@ internal partial class ServiceRouter : IMessageInvoker
 
     public void Send(long ProxyId, long serviceId, IServiceMessage serviceMessage)
     {
-
-        var workerId = ServiceRouterHelper.GetWorkerId(serviceId);
-        if (workerId <= 0)
-        {
-            throw new WorkerNodeNotFoundException(serviceId, workerId);
-        }
-        if (workerId == ProxarHost.Instance.AppOptions.WorkerId)
+        if (ServiceRouterHelper.IsLocalService(serviceId, true))
         {
             SendLocal(ProxyId, serviceId, serviceMessage);
             return;

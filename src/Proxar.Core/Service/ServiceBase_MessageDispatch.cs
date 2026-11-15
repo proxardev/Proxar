@@ -51,6 +51,7 @@ public abstract partial class ServiceBase
 
     internal ZFTask<T> SetPendingTable<T>(long toServiceId, long rpcId)
     {
+        CheckSetRpcTimeoutChecker(toServiceId, rpcId);
         var table = GetTable<T>();
         var task = ZFTask<T>.CreateZFTask();
         //this.SetMsgCallResultType(msgSeq, typeof(T));
@@ -61,6 +62,7 @@ public abstract partial class ServiceBase
             ToServiceId = toServiceId,
             Task = task,
         };
+
         table.Add(rpcId, rpcData);
         mesSeq2penddingTable[rpcId] = table;
         //RpcCheckTimer.Current.Enqueue(rpcId, FrameTimeHelper.GetSeconds() + 60);
@@ -80,7 +82,7 @@ public abstract partial class ServiceBase
         return mesSeq2penddingTable.ContainsKey(rpcId);
     }
 
-    internal void CheckSetRpcTimeoutChecker(long targetSerivceId, long rpcId)
+    private void CheckSetRpcTimeoutChecker(long targetSerivceId, long rpcId)
     {
         if (!RpcConfig.IsLocalRpcCheckTimeout && ServiceRouterHelper.IsLocalService(targetSerivceId))
         {

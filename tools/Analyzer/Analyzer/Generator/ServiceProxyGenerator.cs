@@ -32,6 +32,7 @@ public static partial class ServiceProxyClassGenerate
         {
             Prefix = "",
             BaseInterfaceName = ServiceInfo.IServiceProxy,
+            MessageInvokerFunc = "Service.GetMessageInvokerOrDefault(messageInvoker)",
             GeneralSpacialProxy = true
         };
         var (succ, sourceCode) = GenerateServiceProxyClass(serviceInfo, opetions);
@@ -51,6 +52,7 @@ public static partial class ServiceProxyClassGenerate
             GeneralSpacialProxy = false,
             MethodFilterAttribute = ServiceInfo.ServiceMethodExportAttribute,
             MessageInvoker = "MessageInvoker",
+            MessageInvokerFunc = "Service.GetExternalMessageInvokerOrDefault(messageInvoker)",
             ModuleExternalProxyPreId = moduleExternalProxyPreId,
         };
         var (succ, sourceCode) = GenerateServiceProxyClass(serviceInfo, opetions);
@@ -146,6 +148,7 @@ using System.Runtime.CompilerServices;
     public {proxyName}(long serviceId)
     {{
         this.ServiceId = serviceId;
+        this.messageInvoker = null!;
     }}
 
     /// <summary>
@@ -372,9 +375,9 @@ using System.Runtime.CompilerServices;
     public long ServiceId {{ get; }}
 
     /// <inheritdoc/>
-    public IMessageInvoker MessageInvoker => messageInvoker;
+    public IMessageInvoker MessageInvoker => {proxyOption.MessageInvokerFunc};
 
-    private IMessageInvoker messageInvoker {{ get; }} = null!;
+    private IMessageInvoker messageInvoker {{ get; }}
 
     private ISecretService SecretService => Proxar.ServiceCore.SecretService.Instance;
 
@@ -426,7 +429,6 @@ using System.Runtime.CompilerServices;
     {
         var className = serviceInfo.GetClassName();
         var accessibility = serviceInfo.GetAccessibilityType();
-        var proxyMethod = string.Join("", serviceInfo.GetProtoMethodSymbols().Select(x => MakeServiceDispathMethodProxy(className, x)));
 
         var proxyClassName = serviceInfo.GetProxyName(serviceProxyGenerationOptions);
         var baseProxyClassName = serviceInfo.GetDirectParentProxyClassName(serviceProxyGenerationOptions.Prefix);
@@ -628,7 +630,7 @@ using System.Runtime.CompilerServices;
     public static string MakeServiceDispathMethodProxy(string className, IMethodSymbol methodSymbol,
         bool appointServiceId = false,
         bool staticMethod = false,
-        int methodType = 0, ServiceProxyGenerationOptions serviceProxyGenerationOptions = null)
+        MethodTypeDef methodType = MethodTypeDef.Normal, ServiceProxyGenerationOptions serviceProxyGenerationOptions = null)
     {
         var declarations = MakeServiceDispathProxyMethodDeclarations(className, methodSymbol, false, appointServiceId, staticMethod);
         ServiceInfo.TryGetProto(methodSymbol, out var proto);
@@ -637,7 +639,11 @@ using System.Runtime.CompilerServices;
             .ToList();
         var args = string.Join(", ", argsList);
         var sendStatement = GetServiceDispathMethodProxySendFunc(methodSymbol, methodType, out var isCall);
-        var messageInvokerArgs = "";
+        var messageInvokerArgs = $"";
+        if (methodType == MethodTypeDef.Normal)
+        {
+            messageInvokerArgs = $", MessageInvoker";
+        }
         if (serviceProxyGenerationOptions != null && serviceProxyGenerationOptions.MessageInvoker != string.Empty)
         {
             messageInvokerArgs = $", {serviceProxyGenerationOptions.MessageInvoker}, ProxyId";
@@ -645,7 +651,7 @@ using System.Runtime.CompilerServices;
         var setRpcContext = "";
         if (isCall)
         {
-            setRpcContext = @$"RpcContext.Set(nameof({className}),nameof({methodSymbol.Name}));";
+            setRpcContext = @$"RpcContext.Set(""{methodSymbol.ContainingNamespace}.{className}"",""{methodSymbol.Name}"");";
         }
         var method = $@"
     {declarations}
@@ -657,15 +663,15 @@ using System.Runtime.CompilerServices;
         return method;
     }
 
-    public static class MethodTypeDef
+    public enum MethodTypeDef
     {
-        public const int Normal = 0;
-        public const int Raw = 2;
-        public const int Queue0 = 3;
-        public const int Queue0Raw = 4;
+        Normal = 0,
+        Raw = 2,
+        Queue0 = 3,
+        Queue0Raw = 4,
     }
 
-    public static string GetServiceDispathMethodProxySendFunc(IMethodSymbol methodSymbol, int methodType, out bool isCall)
+    public static string GetServiceDispathMethodProxySendFunc(IMethodSymbol methodSymbol, MethodTypeDef methodType, out bool isCall)
     {
         isCall = false;
         var send = "Send";

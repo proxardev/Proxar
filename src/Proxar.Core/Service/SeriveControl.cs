@@ -110,7 +110,7 @@ public static partial class Service
         foreach (long serviceId in serviceIdList)
         {
             var proxy = GetServiceProxy<ServiceBaseProxy>(serviceId);
-            proxy.ExecuteServiceClose();
+            proxy.ExecuteServiceClose().Coroutine();
         }
     }
 
@@ -120,7 +120,7 @@ public static partial class Service
     /// <typeparam name="TProxy">代理接口类型，必须实现 <see cref="IServiceProxy"/>。</typeparam>
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <returns>强类型代理实例。</returns>
-    public static TProxy GetServiceProxy<TProxy>(long serviceId) where TProxy : IServiceProxy
+    public static TProxy GetServiceProxy<TProxy>(long serviceId) where TProxy : IServiceProxyBase
     {
         var create = ProxyFactory<TProxy>.Create;
         if (create == null)
@@ -138,8 +138,7 @@ public static partial class Service
     /// <param name="serviceId">目标服务的唯一标识符。</param>
     /// <param name="messageInvoker">用于发送消息的自定义调用器。</param>
     /// <returns>强类型代理实例。</returns>
-    public static T GetServiceProxy<T>(long serviceId, IMessageInvoker messageInvoker)
-        where T : class, IServiceProxy
+    public static T GetServiceProxy<T>(long serviceId, IMessageInvoker messageInvoker) where T : class, IServiceProxyBase
     {
         var create = ProxyFactory<T>.CreateWithInvoker;
         if (create == null)
@@ -233,5 +232,24 @@ public static partial class Service
         header.Set(HeaderSlot.Seq, rpcId);
         Service.Send(serviceId, ProtoBase.RpcCallbackError, code, msg, header: header);
 
+    }
+
+
+    public static IMessageInvoker GetMessageInvokerOrDefault(IMessageInvoker messageInvoker)
+    {
+        if (messageInvoker != null)
+        {
+            return messageInvoker;
+        }
+        return Service.MessageInvoker;
+    }
+
+    public static IMessageInvoker GetExternalMessageInvokerOrDefault(IMessageInvoker messageInvoker)
+    {
+        if (messageInvoker != null)
+        {
+            return messageInvoker;
+        }
+        return ExternalProxyConfig.MessageInvoker;
     }
 }

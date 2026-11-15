@@ -16,11 +16,9 @@
  */
 
 
-using Proxar.AppHost;
 using Proxar.AppHost.Interfaces;
 using Proxar.Core;
 using Proxar.IdGenerator.Interfaces;
-using Proxar.IdGenerator.SnowflakeId;
 using Proxar.ServiceCore.Dispatch;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -31,11 +29,6 @@ internal class ServiceManager : SingletonFast<ServiceManager>
     private ConcurrentDictionary<long, ServiceBase> serviceDict = new ConcurrentDictionary<long, ServiceBase>();
     private ConcurrentDictionary<long, ServiceBase> waitClearServiceDict = new ConcurrentDictionary<long, ServiceBase>();
     private ConcurrentQueue<long> serviceQueue = new ConcurrentQueue<long>();
-    //private Queue<long> serviceQueue2 = new Queue<long>();
-    //private SpinLockScope lockScope = new SpinLockScope();
-    internal List<Thread> Threads = new List<Thread>();
-    //private Int64IdSafeGenerator idGenerator = new Int64IdSafeGenerator() { InitValue = 1 };
-    internal SnowflakeIdGenerator ServiceIdGenerator = CreateServiceIdGenerator();
 
     internal List<ServiceWorkerThread> ServiceWorkerThreads = new List<ServiceWorkerThread>();
 
@@ -43,11 +36,6 @@ internal class ServiceManager : SingletonFast<ServiceManager>
 
     private ConcurrentDictionary<int, ConcurrentDictionary<string, long>> serviceMapping = new();
 
-    private static SnowflakeIdGenerator CreateServiceIdGenerator()
-    {
-        var generator = new SnowflakeIdGenerator(ProxarHost.Instance.AppOptions.WorkerId, ServiceConfig.SnowflakeInfo);
-        return generator;
-    }
 
     public void AddService(long serviceId, ServiceBase service)
     {
@@ -108,7 +96,8 @@ internal class ServiceManager : SingletonFast<ServiceManager>
     internal long CreateService<T>()
         where T : ServiceBase, new()
     {
-        return CreateService<T>(ServiceIdGenerator);
+        var idGenerator = ActorThreadScope.ServiceGroup.ServiceIdGenerator;
+        return CreateService<T>(idGenerator);
     }
 
     public void RegisterServiceGroup(IServiceGroup serviceGroup)

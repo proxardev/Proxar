@@ -100,14 +100,8 @@ namespace ZFSourceGenerator
             string fromServiceId = "0", string msgSeq = "0", string messageInvoker = "Service.MessageInvoker", string messageInvokerProxyId = "0")
         {
             var data = $@"
-            try
-            {{
     {MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize, pushMsgFunc, fromServiceId, msgSeq, messageInvoker, messageInvokerProxyId)}
-            }}
-            catch (Exception e)
-            {{
-                ProxarLogger.Error(e);
-            }}
+
 ";
             return data;
         }
@@ -116,23 +110,7 @@ namespace ZFSourceGenerator
             string fromServiceId = "0", string msgSeq = "0", string messageInvoker = "Service.MessageInvoker", string messageInvokerProxyId = "0")
         {
             var data = $@"
-            var ex = false;
-            try
-            {{
     {MakeMessageHandleBody(argsTemplateList, argsList, checkSerialize, pushMsgFunc, fromServiceId, msgSeq, messageInvoker, messageInvokerProxyId)}
-            }}
-            catch (Exception e)
-            {{
-                ex = true;
-                fromService.CheckSetRpcException(msgSeq, e);
-            }}
-            finally
-            {{
-                if (!ex)
-                {{
-                    fromService.CheckSetRpcTimeoutChecker(serviceId, msgSeq);
-                }}
-            }}
 ";
             return data;
         }
@@ -148,6 +126,11 @@ namespace ZFSourceGenerator
     internal static void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null)
     {{
 {this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList)}
+    }}
+
+    internal static void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header = null)
+    {{
+{this.MakeMessageHandleBodyWithSend(argsTemplateList, argsList, messageInvoker: "messageInvoker")}
     }}
 
     internal static void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header = null)
@@ -188,10 +171,10 @@ namespace ZFSourceGenerator
         {{
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
 {this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq")}
 
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
             return ts;
         }}
 
@@ -201,9 +184,21 @@ namespace ZFSourceGenerator
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
 {this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq")}
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
+            return ts;
+        }}
+
+        public ZFTask<{resultType}> Call{genericTypeStatement}(
+            long serviceId, int proto, {realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header = null)
+        {{
+            var fromService = ActorThreadScope.Service;
+            var fromServiceId = fromService.GetServiceId();
+            var msgSeq = fromService.NewMessageSeq();
+
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoker")}
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
             return ts;
         }}
 
@@ -213,10 +208,9 @@ namespace ZFSourceGenerator
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList,
-fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoker", messageInvokerProxyId: "ProxyId")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoker", messageInvokerProxyId: "ProxyId")}
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
             return ts;
         }}
 
@@ -226,9 +220,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
 {this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "SendRaw", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
             return ts;
         }}
 
@@ -238,9 +232,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
-{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0Message", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+{this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: true, pushMsgFunc: "PushQueue0Message", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
             return ts;
         }}
 
@@ -250,9 +244,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var fromService = ActorThreadScope.Service;
             var fromServiceId = fromService.GetServiceId();
             var msgSeq = fromService.NewMessageSeq();
-            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
 
 {this.MakeMessageHandleBodyWithCall(argsTemplateList, argsList, checkSerialize: false, pushMsgFunc: "PushQueue0MessageRaw", fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "Service.InternalMessageInvoker")}
+            var ts = fromService.SetPendingTable<{resultType}>(serviceId, msgSeq);
             return ts;
         }}
 ";
@@ -266,7 +260,7 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var genericTypeStatement = Helper.MakeGenericStatement(argsTemplateList);
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
             return $@"
-    void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null);
+    void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header = null);
     void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header = null);
     void SendRaw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null);
     void SendQueue0{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null);
@@ -289,8 +283,9 @@ fromServiceId: "fromServiceId", msgSeq: "msgSeq", messageInvoker: "messageInvoke
             var genericTypeStatement = Helper.MakeGenericStatement(argsTemplateList);
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
             var func = $@"
-    void ISecretService.Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header)
-        => Service.Send({ForwardArgs(argsList, "serviceId, proto")}, header);
+
+    void ISecretService.Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header)
+        => Service.Send({ForwardArgs(argsList, "serviceId, proto")}, messageInvoker, header);
 
     void ISecretService.Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header)
         => Service.Send({ForwardArgs(argsList, "serviceId, proto")}, messageInvoker, ProxyId, header);

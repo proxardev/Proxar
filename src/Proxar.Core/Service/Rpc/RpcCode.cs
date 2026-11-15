@@ -19,7 +19,7 @@ namespace Proxar.ServiceCore.Rpc;
 
 public enum RpcCode
 {
-    Succ = 0,
+    Success = 0,
     CommonFail,
     LocalServiceNotFound,
     ServiceNotFound,

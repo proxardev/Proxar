@@ -29,7 +29,7 @@ public struct RpcResult<T>
     internal RpcResult(T value)
     {
         this.Value = value;
-        this.Code = RpcCode.Succ;
+        this.Code = RpcCode.Success;
     }
 
     internal RpcResult(ProxarServiceRpcException ex)

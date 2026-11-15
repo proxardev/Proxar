@@ -52,5 +52,9 @@
       "_enableSearch": true,
       "pdf": false
     }
+  },
+  "rules": {
+    "UidNotFound": "error",
+    "InvalidCref": "error"
   }
 }

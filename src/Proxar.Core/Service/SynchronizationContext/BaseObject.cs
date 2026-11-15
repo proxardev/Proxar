@@ -16,6 +16,7 @@
  */
 
 
+using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceSynchronizationContext;
 
 
@@ -39,7 +40,7 @@ public abstract class BaseObject : IDisposable
         synchronizationContext = GetCurrentSynchronizationContext();
         if (synchronizationContext == null)
         {
-
+            throw new BindSynchronizationContextFailException();
         }
     }
 

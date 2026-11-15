@@ -15,8 +15,6 @@
  * limitations under the License.
  */
 
-
-using Proxar.ServiceCore.Interfaces;
 namespace Proxar.ServiceCore;
 
 /// <summary>
@@ -24,19 +22,19 @@ namespace Proxar.ServiceCore;
 /// </summary>
 public static class ExternalService
 {
-    /// <summary>
-    /// 获取外部服务代理（使用默认消息发送器）。
-    /// </summary>
-    public static T GetExternalServiceProxy<T>(long serviceId) where T : class, IExternalProxy
-    {
-        return ProxyFactory<T>.Create(serviceId);
-    }
+    ///// <summary>
+    ///// 获取外部服务代理（使用默认消息发送器）。
+    ///// </summary>
+    //public static T GetExternalServiceProxy<T>(long serviceId) where T : class, IExternalProxy
+    //{
+    //    return ProxyFactory<T>.Create(serviceId);
+    //}
 
-    /// <summary>
-    /// 获取外部服务代理（使用自定义消息发送器）。
-    /// </summary>
-    public static T GetExternalServiceProxy<T>(long serviceId, IMessageInvoker messageInvoker) where T : class, IExternalProxy
-    {
-        return ProxyFactory<T>.CreateWithInvoker(serviceId, messageInvoker);
-    }
+    ///// <summary>
+    ///// 获取外部服务代理（使用自定义消息发送器）。
+    ///// </summary>
+    //public static T GetExternalServiceProxy<T>(long serviceId, IMessageInvoker messageInvoker) where T : class, IExternalProxy
+    //{
+    //    return ProxyFactory<T>.CreateWithInvoker(serviceId, messageInvoker);
+    //}
 }

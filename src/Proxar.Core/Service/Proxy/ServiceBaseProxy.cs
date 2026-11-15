@@ -34,7 +34,7 @@ public partial class ServiceBaseProxyClass : IServiceProxy
     public long ServiceId { get; }
 
     /// <inheritdoc/>
-    public IMessageInvoker MessageInvoker => messageInvoker;
+    public IMessageInvoker MessageInvoker => Service.GetMessageInvokerOrDefault(messageInvoker);
 
     private IMessageInvoker messageInvoker { get; } = null!;
 

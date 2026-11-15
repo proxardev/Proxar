@@ -17,6 +17,7 @@
 
 
 using Proxar.AppHost.Interfaces;
+using Proxar.AppHost.ServiceGroup.Extensions;
 using Proxar.Core;
 using Proxar.IdGenerator;
 using Proxar.IdGenerator.Interfaces;
@@ -104,10 +105,10 @@ public partial class AppHostBuilder : Singleton<AppHostBuilder>
 
     private void CreateServiceGroup2(Action<IServiceGroup> action)
     {
-        IServiceGroup serviceGroup = new DefaultServiceGroup(serviceGroupIdGenerator.NewId());
+        DefaultServiceGroup serviceGroup = new DefaultServiceGroup(serviceGroupIdGenerator.NewId());
+        action.Invoke(serviceGroup);
         ServiceManager.Instance.RegisterServiceGroup(serviceGroup);
         serviceGroups.Add(serviceGroup);
-        action.Invoke(serviceGroup);
         serviceGroup.ServiceGroupExecute(() =>
         {
             var serviceGroup2 = ActorThreadScope.ServiceGroup;

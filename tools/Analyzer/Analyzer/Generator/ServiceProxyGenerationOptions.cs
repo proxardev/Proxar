@@ -46,6 +46,8 @@ public class ServiceProxyGenerationOptions
 
     public string MessageInvoker { get; set; } = string.Empty;
 
+    public string MessageInvokerFunc { get; set; } = string.Empty;
+
     public int ModuleExternalProxyPreId { get; set; } = 0;
 
 

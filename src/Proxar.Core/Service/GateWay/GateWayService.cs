@@ -224,7 +224,7 @@ internal partial class GateWayService : ServiceBase, IKnownService
         header.Set(HeaderSlot.TargetId, targetId);
 
         var rpcId = serviceMessage.GetSeq();
-        var newRpcId = rpcId;
+        var newRpcId = 0L;
         if (rpcId != 0)
         {
             newRpcId = this.NewMessageSeq();
@@ -282,7 +282,7 @@ internal partial class GateWayService : ServiceBase, IKnownService
         {
             return;
         }
-        DebugLog($"TrySendToChannel rpc:{rpcId}, fromServiceId:{proxyId} to proxy:{proxyId}");
+        DebugLog($"TrySendToChannel rpc:{rpcId}, fromServiceId:{fromServiceId} to proxy:{proxyId}");
 
         var gateServiceMessage = new GateServiceMessage(payloadBytes.AsMemory());
         gateServiceMessage.SetHeadData(0, proxyId, rpcId, proto);

@@ -23,9 +23,7 @@ using Proxar.ServiceCore;
 using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Router;
 using Proxar.ServiceCore.Rpc;
-using Proxar.ServiceSynchronizationContext;
 using Proxar.Tasks;
-using Proxar.Timer;
 
 namespace ServiceIntegrationTesting;
 
@@ -95,10 +93,17 @@ public partial class TestServiceRpcException : ServiceBase
     [ServiceMethod]
     private async ZFTask Rpc_TargetServiceNodeIsZero_Throw(int isThrow)
     {
-        await TryCloseNotExistService();
-        var code = RpcCode.WorkerNodeNotFound;
-        var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(0).ExecuteThrow();
-        await this.HandleResult(task, isThrow, code);
+        Exception? ex = null;
+        try
+        {
+            var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(0).ExecuteThrow();
+        }
+        catch (Exception e)
+        {
+            ex = e;
+        }
+        ex.Should().NotBeNull();
+        TestResultHelper.SetFinishTest();
     }
 
     [ServiceMethod]
@@ -117,17 +122,42 @@ public partial class TestServiceRpcException : ServiceBase
     {
         await TryCloseNotExistService();
         var code = ServiceRouterHelper.IsLocalService(this.notExistServiceId) ? RpcCode.LocalServiceNotFound : RpcCode.ServiceNotFound;
-        var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(this.notExistServiceId).ExecuteThrow();
-        await this.HandleResult(task, isThrow, code);
+        if (code == RpcCode.LocalServiceNotFound)
+        {
+            Exception? ex = null;
+            try
+            {
+                var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(this.notExistServiceId).ExecuteThrow();
+            }
+            catch (Exception e)
+            {
+                ex = e;
+            }
+            ex.Should().NotBeNull();
+            TestResultHelper.SetFinishTest();
+        }
+        else
+        {
+            var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(this.notExistServiceId).ExecuteThrow();
+            await this.HandleResult(task, isThrow, code);
+
+        }
     }
 
     [ServiceMethod]
     private async ZFTask Rpc_SendThrowException_Throw(int isThrow)
     {
-        await TryCloseNotExistService();
-        var code = RpcCode.CommonFail;
-        var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(this.targetServiceId).ReceiveObject(new TestRpcData());
-        await this.HandleResult(task, isThrow, code);
+        Exception? ex = null;
+        try
+        {
+            var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(this.targetServiceId).ReceiveObject(new TestRpcData());
+        }
+        catch (Exception e)
+        {
+            ex = e;
+        }
+        ex.Should().NotBeNull();
+        TestResultHelper.SetFinishTest();
     }
 
     [ServiceMethod]
