@@ -15,6 +15,6 @@
     <None Remove="GeneratedExternalProxyCode\**" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Proxar.Core" Version="0.0.1" />
+    <PackageReference Include="Proxar.Core" Version="0.0.2" />
   </ItemGroup>
 </Project>

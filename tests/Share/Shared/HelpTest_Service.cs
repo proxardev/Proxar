@@ -22,7 +22,6 @@ using Proxar.ServiceCore.Interfaces;
 namespace TestShared;
 
 
-[KnownService(101)]
 public partial class HelpTest_Service : ServiceBase, IKnownService
 {
     [ServiceMethod]

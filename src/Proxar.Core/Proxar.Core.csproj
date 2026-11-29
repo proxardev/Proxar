@@ -8,20 +8,21 @@
   </PropertyGroup>
 
 	<PropertyGroup>
-		<Version>0.0.1</Version>
+		<Version>0.0.2</Version>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<Description>
 			轻量、高性能的 .NET Actor 服务框架核心包。方法即协议，调用即通讯：编译时生成强类型代理，调用方法即完成 RPC，无需手写 Message 类和 Handler，让远程调用像本地方法一样简单。
 		</Description>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<PackageProjectUrl>https://github.com/proxardev/Proxar</PackageProjectUrl>
-		<PackageTags>actor-model;rpc;distributed;high-performance;game-server;messagepack</PackageTags>
+		<PackageTags>actors;actor;model;rpc;proto;distributed;high-performance;concurrency;game-server</PackageTags>
 	</PropertyGroup>
 	<ItemGroup>
 		<None Include="../../README.md" Pack="true" PackagePath="\" />
 	</ItemGroup>
 	<PropertyGroup>
 		<TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeAbstractionsInPackage</TargetsForTfmSpecificBuildOutput>
+		<NoWarn>$(NoWarn);1573;1591;1574</NoWarn>
 	</PropertyGroup>
 
 	<Target Name="IncludeAbstractionsInPackage">
@@ -61,7 +62,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Proxar.Abstractions\Proxar.Abstractions.csproj">
-			<PrivateAssets>all</PrivateAssets>
 		</ProjectReference>
 		<!--
 		<ProjectReference Include="..\..\tools\Analyzer\Analyzer\Proxar.Analyzers.csproj" OutputItemType="Analyzer"  />

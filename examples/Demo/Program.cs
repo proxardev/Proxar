@@ -22,7 +22,6 @@ using Proxar.Tasks;
 
 namespace MyGame.Demo;
 
-[KnownService(10)]
 // 1. 定义服务
 internal partial class HelloService : ServiceBase, IKnownService
 {
@@ -46,7 +45,7 @@ internal class Program
     public static void Main(string[] args)
     {
         AppHostBuilder.Instance
-            .SetCommandLineArgs(args)
+            .SetCommandLineArgs(["--WorkerId=1"])
             .ConfigureDefaultServiceGroup(hostCluster =>
             {
                 hostCluster.AddServiceGroupStartAction(async serviceId =>

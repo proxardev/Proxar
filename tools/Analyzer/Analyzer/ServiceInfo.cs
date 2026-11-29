@@ -411,7 +411,7 @@ namespace Analyzer
             {
                 return 0;
             }
-            return moduleExternalProxyPreId * 10000 + proxyId;
+            return moduleExternalProxyPreId * 100000 + proxyId;
         }
 
         public static bool TryGetOriginalProxyId(INamedTypeSymbol namedTypeSymbol, out int id)

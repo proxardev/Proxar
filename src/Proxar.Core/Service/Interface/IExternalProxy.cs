@@ -21,10 +21,9 @@ namespace Proxar.ServiceCore.Interfaces;
 /// 表示面向外部服务（属不同集群）的代理接口。
 /// </summary>
 /// <remarks>
-/// <para>该接口继承自 <see cref="IServiceProxyBase"/>，专门用于与外部服务进行通信。</para>
-/// 用于创建代理实例。这种设计允许实现类灵活控制实例化过程，同时保持接口的抽象性。</para>
-/// <para>外部代理通常用于封装对属不同集群的远程服务的调用，隐藏底层通信细节。</para>
 /// </remarks>
+/// <para>该接口继承自 <see cref="IServiceProxyBase"/>，专门用于与外部服务进行通信。</para>
+/// <para>外部代理通常用于封装对属不同集群的远程服务的调用，隐藏底层通信细节。</para>
 
 public interface IExternalProxy : IServiceProxyBase
 {

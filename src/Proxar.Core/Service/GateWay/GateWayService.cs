@@ -27,7 +27,7 @@ using System.Diagnostics;
 namespace Proxar.ServiceCore.GateWay;
 
 
-internal partial class GateWayService : ServiceBase, IKnownService
+public partial class GateWayService : ServiceBase, IKnownService
 {
     private static bool OpenDebug = false;
 

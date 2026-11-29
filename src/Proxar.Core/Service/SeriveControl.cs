@@ -94,8 +94,7 @@ public static partial class Service
     /// </summary>
     /// <typeparam name="T">唯一服务的类型。</typeparam>
     /// <returns>唯一服务的标识符。</returns>
-    public static long GetUniqueService<T>()
-        where T : ServiceBase
+    public static long GetUniqueService<T>() where T : ServiceBase, IKnownService
     {
         var serviceId = ServiceManager.Instance.GetUniqueService<T>();
         return serviceId;

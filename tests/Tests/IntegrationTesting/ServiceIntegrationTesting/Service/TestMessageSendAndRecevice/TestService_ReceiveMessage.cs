@@ -22,7 +22,7 @@ using TestShared;
 namespace ServiceIntegrationTesting;
 
 
-[ServiceExport(1)]
+[ServiceExport]
 public partial class TestService_ReceiveMessage : ServiceBase
 {
     [ServiceMethod]

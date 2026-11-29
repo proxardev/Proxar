@@ -52,11 +52,11 @@ namespace Proxar.Abstractions.Service
 
         #region 外部代理id 范围定义
         public const int MinProxyId = 1;
-        public const int MaxProxyId = 1 << 13;
-        public const int AutoProxyIdStart = 1 << 8;
-        public const int AutoProxyIdEnd = MaxProxyId;
+        public const int MaxProxyId = 1 << 16;
         public const int AppointProxyIdStart = MinProxyId;
-        public const int AppointProxyIdEnd = AutoProxyIdStart - 1;
+        public const int AppointProxyIdEnd = (1 << 10) - 1;
+        public const int AutoProxyIdStart = AppointProxyIdEnd + 1;
+        public const int AutoProxyIdEnd = MaxProxyId;
         #endregion
 
         #region 知名服务 序列号范围定义

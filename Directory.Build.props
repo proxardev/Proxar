@@ -7,7 +7,7 @@
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 	</PropertyGroup>
 	<PropertyGroup>
-		<PackageOutputPath>$(SolutionDir)/LocalPackages</PackageOutputPath>
+		<PackageOutputPath>$(MSBuildThisFileDirectory)/LocalPackages</PackageOutputPath>
 	</PropertyGroup>
 	<ItemGroup>
 		<None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" Visible="false" PackagePath=""/>
