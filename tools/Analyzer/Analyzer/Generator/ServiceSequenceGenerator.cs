@@ -24,7 +24,6 @@ public static partial class ServiceSequenceGenerator
 {
 
     /// <summary>
-    /// 生成 KnownServiceInitializer.g.cs
     /// 该方法会扫描所有标记了 [KnownService] 的类，
     /// 生成一个带 [ModuleInitializer] 的静态初始化类，
     /// 在模块加载时自动触发所有知名服务类型的静态构造函数，
@@ -33,16 +32,17 @@ public static partial class ServiceSequenceGenerator
     public static string GenerateKnownServiceInitializer(string assemblyName, List<ServiceInfo> serviceInfos)
     {
         // 1. 筛选出标记了 [KnownService] 的类
-        var knownServices = new List<(string ClassName, int Sequence)>();
+        var knownServices = new List<string>();
 
         foreach (var serviceInfo in serviceInfos)
         {
-            if (ServiceInfo.TryGetKnownServiceSequence(serviceInfo.ServiceClassSymbol, out var sequence))
+            if (!serviceInfo.IsKnownService())
             {
-                knownServices.Add((serviceInfo.GetFullClassName(), sequence));
+                continue;
             }
+            knownServices.Add(serviceInfo.GetFullClassName());
         }
-        knownServices.Sort((a, b) => a.Sequence.CompareTo(b.Sequence));
+        knownServices.Sort();
 
         // 2. 如果没有知名服务，返回空字符串
         if (knownServices.Count == 0)
@@ -63,11 +63,11 @@ public static partial class ServiceSequenceGenerator
         sb.AppendLine("        {");
 
         sb.AppendLine($"             var resolver = ServiceSequenceResolver.Instance;");
-        foreach (var (className, sequence) in knownServices)
+        foreach (var className in knownServices)
         {
             //sb.AppendLine($"            RuntimeHelpers.RunClassConstructor(typeof({className}).TypeHandle);");
 
-            sb.AppendLine($"             resolver.Register<{className}>({sequence});");
+            sb.AppendLine($"             resolver.Register<{className}>({className}.KnownServiceSequenceId);");
         }
 
 

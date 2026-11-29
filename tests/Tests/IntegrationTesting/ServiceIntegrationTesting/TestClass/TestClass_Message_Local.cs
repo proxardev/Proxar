@@ -15,22 +15,10 @@
  * limitations under the License.
  */
 
-
-using Proxar.ServiceCore;
 namespace ServiceIntegrationTesting.TestClass;
 
-public class TestClass_Message_Local : TestClass_MessageBase<TestService_Message, TestService_MessageProxyClass>
+
+public class TestClass_Message_Local : TestClass_Message_Normal<TestService_ReceiveMessageProxy>
 {
 
-    protected override void CreateServiceCallBack(long serviceId)
-    {
-        var receiveServiceId = Service.CreateService<TestService_ReceiveMessage>();
-        var proxy = Service.GetServiceProxy<TestService_MessageProxy>(serviceId);
-        proxy.SetTargetTestService(receiveServiceId);
-    }
-
-    protected override object CreateProxy()
-    {
-        return Service.GetServiceProxy<TestService_MessageProxy>(this.serviceId);
-    }
 }

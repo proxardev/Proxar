@@ -22,6 +22,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Proxar.Abstractions.Service;
 using Proxar.Abstractions.Service.Interfaces;
 using Proxar.ServiceCore;
+using Proxar.ServiceCore.Interfaces;
 using ServiceDispatchMethodGenerator;
 using System;
 using System.Collections.Generic;
@@ -40,6 +41,7 @@ namespace Analyzer
         public static string ServiceMethodExportAttribute => typeof(ServiceMethodExportAttribute).FullName;
         public static string ServiceMethodActionAttribute => typeof(ServiceMethodActionAttribute).FullName;
         public static string KnownServiceAttribute => typeof(KnownServiceAttribute).FullName;
+        public static string IknownServiveFullName => typeof(IKnownService).FullName;
         public static string KnownServiceIdField => "sequence";
         public static string IServiceFullName => typeof(IService).FullName;
         public static string IServiceProxy => "IServiceProxy";
@@ -49,6 +51,8 @@ namespace Analyzer
         public SemanticModel SemanticModel { get; }
         public Compilation Compilation { get; }
         public ClassDeclarationSyntax ClassDeclarationSyntax { get; }
+
+        public bool IsFramework;
 
         public bool IsService
         {
@@ -130,6 +134,16 @@ namespace Analyzer
             return ServiceClassSymbol.ContainingNamespace?.ToDisplayString();
         }
 
+        public string GetNamespace(out bool isGlobal, string defaultIfGlobalName)
+        {
+            isGlobal = ServiceClassSymbol.ContainingNamespace.IsGlobalNamespace;
+            if (isGlobal)
+            {
+                return defaultIfGlobalName;
+            }
+            return ServiceClassSymbol.ContainingNamespace?.ToDisplayString();
+        }
+
         public string GetAccessibilityType()
         {
             var accessibility = ServiceClassSymbol.DeclaredAccessibility.ToString().ToLower();
@@ -189,6 +203,12 @@ namespace Analyzer
             return valid;
         }
 
+        public bool IsKnownService()
+        {
+            var valid = ServiceClassSymbol.AllInterfaces.Any(x => x.ToDisplayString() == IknownServiveFullName);
+            return valid;
+        }
+
         public static bool IsReservedProto(int proto)
         {
 
@@ -207,7 +227,7 @@ namespace Analyzer
 
         public static bool IsInvalidProto(int proto)
         {
-            return proto < ServiceConst.StartProto;
+            return proto < ServiceConst.MinServiceProto;
         }
 
         private static string GetDispatchFuncPrefix()
@@ -278,7 +298,7 @@ namespace Analyzer
             if (attr.ConstructorArguments.Length == 0)
             {
                 var methodName = methodSymbol.Name;
-                proto = Fnv1a32.HashToRange(methodName);
+                proto = Fnv1a32.HashToRange(methodName, ServiceConst.AutoServiceProtoStart, ServiceConst.AutoServiceProtoEnd);
                 return true;
             }
             var arg = attr.ConstructorArguments[0];
@@ -431,44 +451,68 @@ namespace Analyzer
         }
 
         /// <summary>
-        /// 从 ServiceInfo 中提取 [KnownService] 特性的 Sequence 值
-        /// </summary>
-        public static bool TryGetKnownServiceSequence(INamedTypeSymbol namedTypeSymbol, out int sequenceId)
+        /// 对于知名服务，自动生成知名服务序号。若有 <see cref="Proxar.ServiceCore.KnownServiceAttribute"/> 特性，优先获取特性标注的序号
+        public bool TryGetKnownServiceSequence(out int sequenceId)
         {
-            var classSymbol = namedTypeSymbol;
             sequenceId = 0;
-            if (!namedTypeSymbol.IsDefineAttrValue(ServiceInfo.KnownServiceAttribute))
+            if (!this.IsKnownService())
             {
                 return false;
             }
-            var succ = namedTypeSymbol.TryGetSymbolAttrValue<int>(ServiceInfo.KnownServiceAttribute, ServiceInfo.KnownServiceIdField, out sequenceId);
+            var succ = ServiceClassSymbol.TryGetSymbolAttrValue<int>(ServiceInfo.KnownServiceAttribute, ServiceInfo.KnownServiceIdField, out sequenceId);
             if (succ)
             {
                 return true;
             }
-            sequenceId = Fnv1a32.HashToRange(namedTypeSymbol.GetDefaultFullName(), ServiceConst.AutoKnownServiceIdStart, ServiceConst.AutoKnownServiceIdEnd);
-
+            var autoStartId = ServiceConst.AutoKnownServiceSequenceIdStart;
+            var autoEndId = ServiceConst.AutoKnownServiceSequenceIdEnd;
+            if (IsFramework)
+            {
+                autoStartId = ServiceConst.FrameworkKnownServiceSequenceIdStart;
+                autoEndId = ServiceConst.FrameworkKnownServiceSequenceIdEnd;
+            }
+            sequenceId = Fnv1a32.HashToRange(ServiceClassSymbol.GetDefaultFullName(), autoStartId, autoEndId);
             return true;
         }
 
-        public static bool IsAppointKnownServiceId(INamedTypeSymbol namedTypeSymbol)
+        /// <summary>
+        /// 尝试从类型上读取生成器固化的 KnownServiceSequenceId 常量。
+        /// </summary>
+        public static bool TryGetKnownServiceSequenceIdFromClass(INamedTypeSymbol typeSymbol, out int sequenceId)
         {
-            if (!namedTypeSymbol.IsDefineAttrValue(ServiceInfo.KnownServiceAttribute))
+            sequenceId = 0;
+            if (typeSymbol == null)
             {
                 return false;
             }
-            var attr = namedTypeSymbol.GetAttributes()
-                .Where(a => a.AttributeClass.ToDisplayString() == KnownServiceAttribute)
-                .FirstOrDefault();
-            if (attr == null)
+
+            var field = typeSymbol.GetMembers("KnownServiceSequenceId")
+                .OfType<IFieldSymbol>()
+                .FirstOrDefault(f =>
+                    f.IsConst &&
+                    f.Type.SpecialType == SpecialType.System_Int32 &&
+                    f.DeclaredAccessibility == Accessibility.Public);
+
+            if (!(field?.ConstantValue is int value))
             {
                 return false;
             }
-            if (attr.ConstructorArguments.Length != 0)
+            sequenceId = value;
+            return true;
+
+        }
+
+        public bool IsAppointKnownServiceId()
+        {
+            if (!this.IsKnownService())
             {
-                return true;
+                return false;
             }
-            return false;
+            if (!ServiceClassSymbol.IsDefineAttrValue(ServiceInfo.KnownServiceAttribute))
+            {
+                return false;
+            }
+            return true;
         }
 
     }

@@ -36,7 +36,7 @@ public static partial class ServiceProxyClassGenerate
             GeneralSpacialProxy = true
         };
         var (succ, sourceCode) = GenerateServiceProxyClass(serviceInfo, opetions);
-        var fileName = $"{serviceInfo.GetNamespace()}.{serviceInfo.GetClassName().Replace('<', '_').Replace('>', '_')}_Proxy.g.cs";
+        var fileName = $"{serviceInfo.GetNamespace().ToFileName()}.{serviceInfo.GetClassName().ToFileName()}_Proxy.g.cs";
         sourceProductionContext.AddSource(fileName, SourceText.From(sourceCode, Encoding.UTF8));
 
         GenerateExternalProxyClass(moduleExternalProxyPreId, sourceProductionContext, serviceInfo);
@@ -60,7 +60,7 @@ public static partial class ServiceProxyClassGenerate
         {
             return;
         }
-        var fileName = $"{serviceInfo.GetNamespace()}.{serviceInfo.GetClassName().Replace('<', '_').Replace('>', '_')}_{opetions.Prefix}Proxy.g.cs";
+        var fileName = $"{serviceInfo.GetNamespace().ToFileName()}.{serviceInfo.GetClassName().ToFileName()}_{opetions.Prefix}Proxy.g.cs";
         sourceProductionContext.AddSource(fileName, SourceText.From(sourceCode, Encoding.UTF8));
     }
 
@@ -70,7 +70,7 @@ public static partial class ServiceProxyClassGenerate
         var methods = serviceInfo.GetProtoMethodSymbols()
             .Where(x => serviceProxyGenerationOptions.MethodFilterAttribute == string.Empty || x.HasAttribute(serviceProxyGenerationOptions.MethodFilterAttribute))
             .ToList();
-        var namespaceName = serviceInfo.GetNamespace();
+        var namespaceName = serviceInfo.GetNamespace(out var _, string.Empty);
 
 
         var usingInfo = serviceInfo.GetUsingString();

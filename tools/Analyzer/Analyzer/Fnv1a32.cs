@@ -16,7 +16,6 @@
  */
 
 
-using Proxar.Abstractions.Service;
 using System;
 using System.Text;
 
@@ -38,16 +37,6 @@ namespace Analyzer
                 hash *= Prime;
             }
             return hash;
-        }
-
-        public static int HashToRange(string input)
-        {
-            const int min = ServiceConst.AutoProtoStart;
-            const int max = ServiceConst.AutoProtoEnd;
-            const long range = max - min + 1;
-
-            uint h = Hash(input);
-            return (int)(min + (h % range));
         }
 
         public static int HashToRange(string input, int min, int max)

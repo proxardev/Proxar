@@ -26,16 +26,9 @@ using System.Reflection;
 using Xunit.Abstractions;
 namespace TestShared.TestClass;
 
-
-public abstract class TestClassBaseWithOutput : TestClassBase
-{
-    public TestClassBaseWithOutput(ITestOutputHelper output)
-    {
-        _output = output;
-    }
-}
-
-public abstract class TestClassBase
+public abstract class TestClassBase<TService, TServiceProxy>
+    where TService : ServiceBase, new()
+    where TServiceProxy : IServiceProxyBase
 {
     private readonly ConcurrentQueue<TestResult> testResultQueue = new();
     protected long serviceId = 0;
@@ -48,7 +41,6 @@ public abstract class TestClassBase
 
     private Action<Exception?, string> resultAction = null!;
 
-    // 1. 定义这个字段
     protected ITestOutputHelper? _output;
 
 
@@ -187,92 +179,14 @@ public abstract class TestClassBase
         TestLogHelper.TestDebugLog($"{info}|{msg}");
     }
 
-
-    public async Task Call_TargetProto<T>(int proto, int args, int args2 = int.MinValue,
-        int args3 = int.MinValue,
-        int args4 = int.MinValue
-        )
-        where T : ServiceBase, new()
-    {
-        curProto = proto;
-        this.args1 = args;
-        this.args2 = args2;
-        this.args3 = args3;
-        this.args4 = args4;
-        await TestInitializer.InitFinish.Task;
-
-
-        await CheckCreateTargetTestService<T>();
-
-        Log($"proto:{proto}");
-
-        int count = 0;
-
-        if (args2 != int.MinValue && args3 != int.MinValue && args4 != int.MinValue)
-        {
-            Service.Send(serviceId, (int)proto, args, args2, args3, args4);
-        }
-        else if (args2 != int.MinValue && args3 != int.MinValue)
-        {
-            Service.Send(serviceId, (int)proto, args, args2, args3);
-        }
-        else if (args2 != int.MinValue)
-        {
-            Service.Send(serviceId, (int)proto, args, args2);
-        }
-        else if (args != int.MinValue)
-        {
-            Service.Send(serviceId, (int)proto, args);
-        }
-        else
-        {
-            Service.Send(serviceId, (int)proto);
-        }
-        count++;
-
-        WaitResult(count);
-    }
-
-    internal T GetServiceProxy<T>()
-        where T : class, IServiceProxy
-    {
-        return Service.GetServiceProxy<T>(this.serviceId);
-    }
-
     protected virtual object CreateProxy()
     {
-        return null!;
+        var proxy = Service.GetServiceProxy<TServiceProxy>(this.serviceId);
+        return proxy;
     }
 
 
-    public async Task CallMethodByProxy<TService, TServiceProxy>(string methodName, int args, int args2 = int.MinValue,
-        int args3 = int.MinValue,
-        int args4 = int.MinValue
-        )
-        where TService : ServiceBase, new()
-        where TServiceProxy : class, IServiceProxy
-    {
-
-        this.args1 = args;
-        this.args2 = args2;
-        this.args3 = args3;
-        this.args4 = args4;
-        await TestInitializer.InitFinish.Task;
-
-
-        await CheckCreateTargetTestService<TService>();
-
-        Log($"proto:{methodName} {Process.GetCurrentProcess().Id}");
-        var proxy = GetServiceProxy<TServiceProxy>();
-
-        await CallMethod(proxy, methodName, args, args2, args3, args4);
-    }
-
-
-    private async Task CallMethod(object proxy, string methodName, int args, int args2 = int.MinValue,
-        int args3 = int.MinValue,
-        int args4 = int.MinValue
-        )
+    private async Task CallMethod(object proxy, string methodName, int args, int args2 = int.MinValue, int args3 = int.MinValue, int args4 = int.MinValue)
     {
 
         this.args1 = args;
@@ -314,11 +228,8 @@ public abstract class TestClassBase
 
     }
 
-    public async Task CallMethod<TService>(string methodName, int args, int args2 = int.MinValue,
-        int args3 = int.MinValue,
-        int args4 = int.MinValue
-        )
-        where TService : ServiceBase, new()
+
+    public async Task CallMethodByProxy(string methodName, int args, int args2 = int.MinValue, int args3 = int.MinValue, int args4 = int.MinValue)
     {
 
         this.args1 = args;
@@ -326,14 +237,13 @@ public abstract class TestClassBase
         this.args3 = args3;
         this.args4 = args4;
         this.OnBeforeCallMethod();
-
         await TestInitializer.InitFinish.Task;
 
 
         await CheckCreateTargetTestService<TService>();
 
         Log($"proto:{methodName} {Process.GetCurrentProcess().Id}");
-        var proxy = CreateProxy();
+        var proxy = this.CreateProxy();
 
         await CallMethod(proxy, methodName, args, args2, args3, args4);
     }

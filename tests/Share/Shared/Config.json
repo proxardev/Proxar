@@ -1,6 +1,6 @@
 {
 	"Ip": "127.0.0.1",
-	"Port": "6001",
+	"Port": "4101",
 	"ClientIp": "127.0.0.1",
-	"ClientPort": "7001"
+	"ClientPort": "4801"
 }

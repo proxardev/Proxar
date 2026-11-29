@@ -19,7 +19,7 @@
 using Proxar.ServiceCore;
 namespace ServiceIntegrationTesting.TestClass;
 
-public class TestClass_ServiceRpc_Local : TestClass_ServiceRpcException<TestServiceRpcException, TestServiceRpcException_ReceiveProxyClass>
+public class TestClass_ServiceRpc_Local : TestClass_ServiceRpcException
 {
 
     protected override void CreateServiceCallBack(long serviceId)
@@ -29,10 +29,5 @@ public class TestClass_ServiceRpc_Local : TestClass_ServiceRpcException<TestServ
         proxy.SetTargetTestService(receiveServiceId);
         var testNotExistReceiveServiceId = Service.CreateService<TestServiceRpcException_Receive>();
         proxy.SetNotExistTargetTestService(testNotExistReceiveServiceId);
-    }
-
-    protected override object CreateProxy()
-    {
-        return Service.GetServiceProxy<TestServiceRpcExceptionProxy>(this.serviceId);
     }
 }

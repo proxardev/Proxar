@@ -22,7 +22,7 @@ namespace Proxar.ServiceCore;
 
 /// <summary>
 /// 标记一个服务类为知名服务，并指定其在集群中的唯一序列号。
-/// 序列号在同一 WorkerId 范围内必须唯一。
+/// 序列号必须唯一。
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public class KnownServiceAttribute : Attribute
@@ -31,10 +31,6 @@ public class KnownServiceAttribute : Attribute
     /// 知名服务的唯一序列号
     /// </summary>
     public int Sequence { get; }
-
-    public KnownServiceAttribute()
-    {
-    }
 
     public KnownServiceAttribute(int sequence)
     {

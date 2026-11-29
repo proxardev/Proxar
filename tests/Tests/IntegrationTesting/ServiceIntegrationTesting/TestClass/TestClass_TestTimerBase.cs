@@ -20,7 +20,7 @@ using TestShared.TestClass;
 
 namespace ServiceIntegrationTesting.TestClass;
 
-public abstract class TestClass_TestTimerBase : TestClassBase
+public abstract class TestClass_TestTimerBase : TestClassBase<TestService_Timer, TestService_TimerProxyClass>
 {
     [Theory]
     [InlineData(nameof(TestService_TimerProxy.Delay_ExecuteAfterDelay), -100)]
@@ -73,6 +73,6 @@ public abstract class TestClass_TestTimerBase : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService_Timer, TestService_TimerProxyClass>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy(methodName, args, args2, args3, args4);
     }
 }

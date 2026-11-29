@@ -23,18 +23,17 @@ using TestShared;
 namespace ServiceIntegrationTesting.TestClass;
 
 
-public class TestClass_Message_S2S : TestClass_Message_Local
+public class TestClass_Message_S2S : TestClass_Message_Normal<TestService_ReceiveMessageProxy>
 {
-    protected override void CreateServiceCallBack(long serviceId)
+
+    protected override long GetReceiveServiceId()
     {
-        var secondServiceId = 0L;
+        var receiveServiceId = 0L;
         TestInitializer.ClientServiceGroup.ServiceGroupExecute(
             () =>
             {
-                secondServiceId = ServiceManager.Instance.CreateService<TestService_ReceiveMessage>();
+                receiveServiceId = ServiceManager.Instance.CreateService<TestService_ReceiveMessage>();
             });
-
-        var proxy = Service.GetServiceProxy<TestService_MessageProxy>(serviceId);
-        proxy.SetTargetTestService(secondServiceId);
+        return receiveServiceId;
     }
 }

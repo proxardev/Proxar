@@ -16,17 +16,20 @@
  */
 
 
-using Proxar.ServiceCore.Interfaces;
+using Microsoft.CodeAnalysis.Diagnostics;
+using System;
 
-namespace ServiceIntegrationTesting.TestMessageSendAndRecevice;
-
-public class TestService_CustomReceiveMessageProxy : TestService_ReceiveMessageProxyClass, ICustomTestService_ReceiveMessageProxy
+namespace Analyzer
 {
-    public TestService_CustomReceiveMessageProxy(long serviceId) : base(serviceId)
+    public static class AnalyzerConfigOptionsProviderExtensions
     {
-    }
+        public static bool IsProxarFramework(this AnalyzerConfigOptionsProvider self)
+        {
+            var options = self.GlobalOptions;
+            options.TryGetValue("build_property.ProxarLayer", out var layerStr);
 
-    public TestService_CustomReceiveMessageProxy(long serviceId, IMessageInvoker messageInvoker) : base(serviceId, messageInvoker)
-    {
+            bool isFramework = string.Equals(layerStr?.Trim(), "Framework", StringComparison.OrdinalIgnoreCase);
+            return isFramework;
+        }
     }
 }

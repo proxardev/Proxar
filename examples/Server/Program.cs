@@ -15,7 +15,6 @@
  * limitations under the License.
  */
 
-
 namespace Server;
 
 internal class Program

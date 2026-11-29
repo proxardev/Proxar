@@ -25,7 +25,7 @@ using ServiceIntegrationTesting;
 
 namespace MemoryLeakTests;
 
-internal partial class TestMemoryService : ServiceBase
+public partial class TestMemoryService : ServiceBase
 {
 
     /// <summary>

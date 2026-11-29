@@ -40,45 +40,59 @@ public class ServiceDispatchMessageMethodGenerator : IIncrementalGenerator
         var optionsProvider = context.AnalyzerConfigOptionsProvider;
 
         // 提取 ServiceModuleId
-        var moduleIdProvider = optionsProvider
+        var buildPropertyProvider = optionsProvider
             .Select((options, ct) =>
             {
+                var isFramework = options.IsProxarFramework();
                 // 尝试读取属性，失败时返回默认值 0
                 options.GlobalOptions.TryGetValue($"build_property.{ServiceInfo.ModuleExternalProxyPreIdField}", out var moduleIdStr);
                 //return 111;
-                return int.TryParse(moduleIdStr, out var moduleId) ? moduleId : 0;
+
+                if (!int.TryParse(moduleIdStr, out var moduleId))
+                {
+                    moduleId = 0;
+                }
+                return (isFramework, moduleId);
             });
         var assemblyNameProvider = context.CompilationProvider
             .Select((compilation, _) => SanitizeAssemblyName(compilation.AssemblyName));
 
+        var isFrameworkProvider = optionsProvider
+            .Select((options, ct) =>
+            {
+                return options.IsProxarFramework();
+            });
+
         var collected = serviceInfos.Collect();
         var combined = collected
             .Combine(rpcCallBackFunc)
-            .Combine(moduleIdProvider)
-            .Combine(assemblyNameProvider);
-
+            .Combine(buildPropertyProvider)
+            .Combine(assemblyNameProvider)
+            ;
 
 
         context.RegisterSourceOutput(combined, (productionContext, info) =>
         {
             try
             {
-                var (((serviceInfos, rpcInfo), ModuleExternalProxyPreId), assemblyName) = info;
+                var (((serviceInfos, rpcInfo), buildProperty), assemblyName) = info;
+                var ModuleExternalProxyPreId = buildProperty.moduleId;
+                var isFramework = buildProperty.isFramework;
                 var uniqueServices = serviceInfos
                     .GroupBy(info => info.GetFullClassName())  // 按类名分组
                     .Select(g => g.First())                // 每组只留第一个
                     .ToList();
                 foreach (var uniqueService in uniqueServices)
                 {
-
+                    uniqueService.IsFramework = isFramework;
                     var sourceCode = GenerateServiceDispatchPartialClass(uniqueService, "");
-                    var fileName = $"{uniqueService.GetNamespace()}.{uniqueService.GetClassName().Replace('<', '_').Replace('>', '_')}_DispatchTable.g.cs";
+                    var fileName = $"{uniqueService.GetNamespace().ToFileName()}.{uniqueService.GetClassName().ToFileName()}_DispatchTable.g.cs";
                     productionContext.AddSource(fileName, SourceText.From(sourceCode, Encoding.UTF8));
 
                     ServiceProxyClassGenerate.GenerateProxyClass(ModuleExternalProxyPreId, productionContext, uniqueService);
                 }
                 var code = ServiceSequenceGenerator.GenerateKnownServiceInitializer(assemblyName, uniqueServices);
-                var knownServiceInitializerFile = $"proxar.g.cs";
+                var knownServiceInitializerFile = $"KnownServiceRegister.g.cs";
                 productionContext.AddSource(knownServiceInitializerFile, SourceText.From(code, Encoding.UTF8));
             }
             catch (Exception ex)
@@ -227,7 +241,7 @@ public class ServiceDispatchMessageMethodGenerator : IIncrementalGenerator
     // 生成分部类代码
     private static string GenerateServiceDispatchPartialClass(ServiceInfo serviceInfo, string rpcCallBackFunc)
     {
-        var namespaceName = serviceInfo.GetNamespace();
+        var namespaceName = serviceInfo.GetNamespace(out var _, string.Empty);
         var className = serviceInfo.GetClassName();
         var accessibility = serviceInfo.GetAccessibilityType();
 
@@ -292,6 +306,8 @@ using Proxar.ServiceCore.Message;
 {accessibility} partial class {className}
 {{
 
+{TryGenerateKnownServiceInfo(serviceInfo)}
+
 {docData}
     protected {dispatchModifier} void Dispatch(int proto, IServiceMessage msg)
     {{
@@ -318,6 +334,26 @@ using Proxar.ServiceCore.Message;
         return code;
     }
 
+
+    private static string TryGenerateKnownServiceInfo(ServiceInfo serviceInfo)
+    {
+        if (!serviceInfo.TryGetKnownServiceSequence(out int serviceSequenceId))
+        {
+            return "";
+        }
+
+        var code = $@"
+    public const int KnownServiceSequenceId = {serviceSequenceId};
+
+#if NET10_0_OR_GREATER
+    
+    public static int GetKnownServiceSequenceId() => {serviceSequenceId};
+
+#endif
+
+";
+        return code;
+    }
     public static string MakeProtoConstDefineClass(ServiceInfo serviceInfo)
     {
 

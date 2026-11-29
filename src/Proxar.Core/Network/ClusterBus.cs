@@ -24,7 +24,6 @@ using Proxar.Tasks;
 namespace Proxar.Network;
 
 
-[KnownService(3)]
 internal partial class ClusterBus : ServiceBase, IKnownService
 {
     private Dictionary<long, IChannel> channels = new Dictionary<long, IChannel>();

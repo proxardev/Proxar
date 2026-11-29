@@ -20,7 +20,6 @@ using FluentAssertions;
 using Proxar.IdGenerator;
 using Proxar.ServiceCore;
 using Proxar.Tasks;
-using ServiceIntegrationTesting.TestMessageSendAndRecevice;
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -29,39 +28,22 @@ namespace ServiceIntegrationTesting;
 
 public partial class TestService_Message : ServiceBase
 {
-    private long TargetTestSercviceId = 0;
     private Int32IdGenerator testSendMethodIdGenerator = new Int32IdGenerator();
     private Dictionary<int, ZFTask<int>> testSendMethodResultMap = new Dictionary<int, ZFTask<int>>();
 
     [AllowNull]
     private ITestService_ReceiveMessage proxy;
 
-    private long GetTargetService()
-    {
-        return TargetTestSercviceId;
-    }
-
     [ServiceMethod]
     [ServiceMethodAction(true)]
-    private void SetTargetProxy(TestService_CustomReceiveMessageProxy proxy)
+    private void SetTargetProxy(ITestService_ReceiveMessage proxy)
     {
         this.proxy = proxy;
     }
 
-    [ServiceMethod]
-    [ServiceMethodAction(true)]
-    private void SetTargetProxy2(TestService_CustomReceiveMessageExternalProxy proxy)
+    private ITestService_ReceiveMessage GetTargetServiceProxy()
     {
-        this.proxy = proxy;
-    }
-
-    internal ITestService_ReceiveMessage GetTargetServiceProxy()
-    {
-        if (this.proxy != null)
-        {
-            return this.proxy;
-        }
-        return Service.GetServiceProxy<TestService_ReceiveMessageProxy>(this.GetTargetService());
+        return this.proxy;
     }
 
     [ServiceMethod]
@@ -133,9 +115,4 @@ public partial class TestService_Message : ServiceBase
         task.SetResult(result);
     }
 
-    [ServiceMethod]
-    private void SetTargetTestService(long serviceId)
-    {
-        TargetTestSercviceId = serviceId;
-    }
 }

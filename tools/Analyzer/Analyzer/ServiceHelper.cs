@@ -33,5 +33,10 @@ namespace Analyzer
         {
             return compilation.GetTypeByMetadataName(type.FullName);
         }
+
+        public static string ToFileName(this string self)
+        {
+            return self.Replace('<', '_').Replace('>', '_').Replace(" ", "");
+        }
     }
 }

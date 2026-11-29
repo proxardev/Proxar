@@ -6,6 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+	<PropertyGroup>
+		<!-- 将日志固定生成在项目根目录 -->
+		<ErrorLog>$(MSBuildProjectDirectory)\analysis-report.sarif</ErrorLog>
+	</PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Proxar.Core\Proxar.Core.csproj" />

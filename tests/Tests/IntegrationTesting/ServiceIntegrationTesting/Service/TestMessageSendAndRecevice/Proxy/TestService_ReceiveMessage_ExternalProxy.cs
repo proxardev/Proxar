@@ -15,9 +15,9 @@
  * limitations under the License.
  */
 
+namespace ServiceIntegrationTesting;
 
-namespace ServiceIntegrationTesting.TestMessageSendAndRecevice;
-
-internal interface ICustomTestService_ReceiveMessageProxy : ITestService_ReceiveMessage
+public partial struct TestService_ReceiveMessage_ExternalProxy : ITestService_ReceiveMessage
 {
+
 }

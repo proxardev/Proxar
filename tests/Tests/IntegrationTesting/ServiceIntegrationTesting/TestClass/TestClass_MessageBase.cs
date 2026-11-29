@@ -21,9 +21,9 @@ using Proxar.ServiceCore.Interfaces;
 using TestShared.TestClass;
 namespace ServiceIntegrationTesting.TestClass;
 
-public abstract class TestClass_MessageBase<TService, T> : TestClassBase
-    where TService : ServiceBase
-     where T : class, IServiceProxyBase
+public abstract class TestClass_MessageBase<TService, TProxy> : TestClassBase<TService, TProxy>
+    where TService : ServiceBase, new()
+     where TProxy : class, IServiceProxyBase
 {
 
     [Theory]
@@ -183,6 +183,6 @@ public abstract class TestClass_MessageBase<TService, T> : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethod<TestService_Message>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy(methodName, args, args2, args3, args4);
     }
 }

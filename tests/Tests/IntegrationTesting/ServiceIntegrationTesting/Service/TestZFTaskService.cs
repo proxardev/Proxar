@@ -25,7 +25,7 @@ using Proxar.Utilities;
 using TestShared;
 namespace ServiceIntegrationTesting;
 
-internal partial class TestService_ZFTask : ServiceBase
+public partial class TestService_ZFTask : ServiceBase
 {
 
     // 同步完成场景，即await的时候，已经完成

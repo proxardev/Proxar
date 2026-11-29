@@ -16,14 +16,10 @@
  */
 
 
-using Proxar.ServiceCore;
-using Proxar.ServiceCore.Interfaces;
 using TestShared.TestClass;
 namespace ServiceIntegrationTesting.TestClass;
 
-public abstract class TestClass_ServiceRpcException<TService, T> : TestClassBase
-    where TService : ServiceBase
-     where T : class, IServiceProxyBase
+public abstract class TestClass_ServiceRpcException : TestClassBase<TestServiceRpcException, TestServiceRpcExceptionProxy>
 {
     [Theory]
     [InlineData(nameof(TestServiceRpcExceptionProxyClass.Rpc_TargetServiceNodeIsZero_Throw), 0)]
@@ -45,6 +41,6 @@ public abstract class TestClass_ServiceRpcException<TService, T> : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethod<TestServiceRpcException>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy(methodName, args, args2, args3, args4);
     }
 }

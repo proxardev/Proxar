@@ -16,13 +16,13 @@ namespace Analyzer.Test
 
         protected override string AttributeName => nameof(KnownServiceAttribute);
 
-        protected override int MinId => ServiceConst.MinKnownServiceId;
+        protected override int MinId => ServiceConst.MinKnownServiceSequenceId;
 
-        protected override int MaxId => ServiceConst.MaxKnownServiceId;
+        protected override int MaxId => ServiceConst.MaxKnownServiceSequenceId;
 
-        protected override int AutoIdStart => ServiceConst.AutoKnownServiceIdStart;
+        protected override int AutoIdStart => ServiceConst.AutoKnownServiceSequenceIdStart;
 
-        protected override int AutoIdEnd => ServiceConst.AutoKnownServiceIdEnd;
+        protected override int AutoIdEnd => ServiceConst.AutoKnownServiceSequenceIdEnd;
 
         protected override Action<CustomTest> ExtInitAction => null;
     }

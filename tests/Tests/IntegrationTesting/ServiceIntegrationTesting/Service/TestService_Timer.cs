@@ -66,7 +66,7 @@ public class TestTimerEntity : TimerBase
 
 }
 
-internal partial class TestService_Timer : ServiceBase
+public partial class TestService_Timer : ServiceBase
 {
 
     [ServiceMethod]

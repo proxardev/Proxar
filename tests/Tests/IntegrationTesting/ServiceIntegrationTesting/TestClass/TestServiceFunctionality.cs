@@ -21,7 +21,7 @@ using TestShared.TestClass;
 namespace ServiceIntegrationTesting.TestClass;
 
 
-public class TestServiceFunctionality : TestClassBase
+public class TestServiceFunctionality : TestClassBase<TestService, TestServiceProxyClass>
 {
 
     [Theory]
@@ -43,6 +43,6 @@ public class TestServiceFunctionality : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService, TestServiceProxyClass>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy(methodName, args, args2, args3, args4);
     }
 }

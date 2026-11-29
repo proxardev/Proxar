@@ -20,7 +20,7 @@
 using TestShared.TestClass;
 namespace ServiceIntegrationTesting.TestClass;
 
-public class TestClass_FrameTime : TestClassBase
+public class TestClass_FrameTime : TestClassBase<TestService_FrameTime, TestService_FrameTimeProxyClass>
 {
 
     [Theory]
@@ -35,6 +35,6 @@ public class TestClass_FrameTime : TestClassBase
         int args4 = int.MinValue
         )
     {
-        await this.CallMethodByProxy<TestService_FrameTime, TestService_FrameTimeProxyClass>(methodName, args, args2, args3, args4);
+        await this.CallMethodByProxy(methodName, args, args2, args3, args4);
     }
 }

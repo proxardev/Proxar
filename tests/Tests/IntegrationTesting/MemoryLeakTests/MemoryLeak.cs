@@ -21,7 +21,7 @@ using Xunit.Abstractions;
 
 namespace MemoryLeakTests
 {
-    public class MemoryLeak : TestClassBaseWithOutput
+    public class MemoryLeak : TestClassBaseWithOutput<TestMemoryService, TestMemoryServiceProxyClass>
     {
         public MemoryLeak(ITestOutputHelper output) : base(output)
         {
@@ -37,7 +37,7 @@ namespace MemoryLeakTests
             int args4 = int.MinValue
             )
         {
-            await this.CallMethodByProxy<TestMemoryService, TestMemoryServiceProxyClass>(methodName, args, args2, args3, args4);
+            await this.CallMethodByProxy(methodName, args, args2, args3, args4);
         }
 
         //[Theory]

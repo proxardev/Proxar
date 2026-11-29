@@ -2,10 +2,12 @@
 	<PropertyGroup>
 		<Authors>Proxar</Authors>
 		<Copyright>© 2026 Proxar</Copyright>
-		<PackageProjectUrl>https://github.com/proxardev</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/proxardev</RepositoryUrl>
-		<PackageOutputPath>$(SolutionDir)/LocalPackages</PackageOutputPath>
+		<PackageProjectUrl>https://github.com/proxardev/Proxar</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/proxardev/Proxar</RepositoryUrl>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+	</PropertyGroup>
+	<PropertyGroup>
+		<PackageOutputPath>$(SolutionDir)/LocalPackages</PackageOutputPath>
 	</PropertyGroup>
 	<ItemGroup>
 		<None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" Visible="false" PackagePath=""/>

@@ -31,7 +31,7 @@ using System.Diagnostics;
 
 namespace ServiceIntegrationTesting;
 
-internal partial class TestService_FrameTime : ServiceBase
+public partial class TestService_FrameTime : ServiceBase
 {
     /// <summary>
     /// 首次调用时间，不会为零

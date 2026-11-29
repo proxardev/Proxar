@@ -178,7 +178,7 @@ namespace Analyzer
                 Rules.ErrorRule_0005,
                 methodDeclarationSyntax.GetLocation(),
                 proto,
-                ServiceConst.StartProto
+                ServiceConst.MinServiceProto
                 )
                 );
         }
@@ -190,15 +190,15 @@ namespace Analyzer
             {
                 return;
             }
-            if (proto >= ServiceConst.AppintProtoStart && proto <= ServiceConst.AppintProtoEnd)
+            if (proto >= ServiceConst.AppointServiceProtoStart && proto <= ServiceConst.AppointServiceProtoEnd)
             {
                 return;
             }
             context.ReportDiagnostic(Diagnostic.Create(
                 Rules.ErrorRule_0006,
                 methodDeclarationSyntax.GetLocation(),
-                ServiceConst.AppintProtoStart,
-                ServiceConst.AppintProtoEnd,
+                ServiceConst.AppointServiceProtoStart,
+                ServiceConst.AppointServiceProtoEnd,
                 proto
                 )
                 );
@@ -317,7 +317,7 @@ namespace Analyzer
                 return;
             }
             var id = serviceInfo.GetOriginalProxyId();
-            if (id >= ServiceConst.AppintProxyIdStart && id <= ServiceConst.AppintProxyIdEnd)
+            if (id >= ServiceConst.AppointProxyIdStart && id <= ServiceConst.AppointProxyIdEnd)
             {
                 return;
             }
@@ -325,8 +325,8 @@ namespace Analyzer
                 Rules.ErrorRule_1004,
                 serviceInfo.ServiceClassSymbol.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
                         ServiceInfo.ServiceExportAttribute,
-                ServiceConst.AppintProxyIdStart,
-                ServiceConst.AppintProxyIdEnd,
+                ServiceConst.AppointProxyIdStart,
+                ServiceConst.AppointProxyIdEnd,
                 id
                 )
                 );
@@ -377,7 +377,7 @@ namespace Analyzer
             INamedTypeSymbol attrType,
             List<(INamedTypeSymbol ClassSymbol, long ProxyId)> results)
         {
-            GatherClassesMakeId(container, attrType, results, t => { var succ = ServiceInfo.TryGetKnownServiceSequence(t, out var id); return (succ, id); });
+            GatherClassesMakeId(container, attrType, results, t => { var succ = ServiceInfo.TryGetKnownServiceSequenceIdFromClass(t, out var id); return (succ, id); });
         }
 
 
@@ -417,25 +417,37 @@ namespace Analyzer
             var usedIds = new Dictionary<long, INamedTypeSymbol>();
             foreach (var (classSymbol, id) in results)
             {
-
                 if (usedIds.TryGetValue(id, out var existingClass))
                 {
-                    // 报告重复 ID 错误
-                    var diagnostic = Diagnostic.Create(
-                        Rules.ErrorRule_1011,
-                        classSymbol.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
-                        ServiceInfo.KnownServiceAttribute,
-                        id,
-                        existingClass.ToDisplayString());
-                    context.ReportDiagnostic(diagnostic);
+                    // 只为有语法位置的一方报带位置的诊断
+                    var classSyntax = classSymbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+                    var existingSyntax = existingClass.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
 
-                    var diagnostic2 = Diagnostic.Create(
-                        Rules.ErrorRule_1011,
-                        existingClass.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
-                        ServiceInfo.KnownServiceAttribute,
-                        id,
-                        classSymbol.ToDisplayString());
-                    context.ReportDiagnostic(diagnostic2);
+                    if (classSyntax != null)
+                    {
+                        context.ReportDiagnostic(Diagnostic.Create(
+                            Rules.ErrorRule_1011,
+                            classSyntax.GetLocation(),  // 精确到语法节点
+                            ServiceInfo.KnownServiceAttribute, id, existingClass.ToDisplayString()));
+                    }
+
+                    if (existingSyntax != null)
+                    {
+                        context.ReportDiagnostic(Diagnostic.Create(
+                            Rules.ErrorRule_1011,
+                            existingSyntax.GetLocation(),
+                            ServiceInfo.KnownServiceAttribute, id, classSymbol.ToDisplayString()));
+                    }
+
+                    if (classSyntax == null && existingSyntax == null)
+                    {
+                        var info = classSymbol.ToDisplayString() + " | " + existingClass.ToDisplayString();
+                        context.ReportDiagnostic(Diagnostic.Create(
+                            Rules.ErrorRule_1011,
+                            null,
+                            ServiceInfo.KnownServiceAttribute, id, info));
+                    }
+                    // 双方都是元数据符号时，可以用 Location.None 静默记录，或在编译摘要中提示
                 }
                 else
                 {
@@ -446,24 +458,42 @@ namespace Analyzer
 
         private void AnalyzeAppointNotAllowKnownServiceId(SyntaxNodeAnalysisContext context, ServiceInfo serviceInfo)
         {
-            if (!ServiceInfo.IsAppointKnownServiceId(serviceInfo.ServiceClassSymbol))
+            if (!serviceInfo.IsAppointKnownServiceId())
             {
                 return;
             }
-            if (ServiceInfo.TryGetKnownServiceSequence(serviceInfo.ServiceClassSymbol, out var id))
-            {
 
-            }
-            if (id >= ServiceConst.AppintKnownServiceIdStart && id <= ServiceConst.AppintKnownServiceIdEnd)
+            if (!ServiceInfo.TryGetKnownServiceSequenceIdFromClass(serviceInfo.ServiceClassSymbol, out var id))
             {
                 return;
             }
+
+            bool isFramework = context.Options.AnalyzerConfigOptionsProvider.IsProxarFramework();
+
+            int start;
+            int end;
+            if (isFramework)
+            {
+                start = ServiceConst.FrameworkKnownServiceSequenceIdStart;
+                end = ServiceConst.FrameworkKnownServiceSequenceIdEnd;
+            }
+            else
+            {
+                start = ServiceConst.BusinessKnownServiceSequenceIdStart;
+                end = ServiceConst.BusinessKnownServiceSequenceIdEnd;
+            }
+
+            if (id >= start && id <= end)
+            {
+                return;
+            }
+
             context.ReportDiagnostic(Diagnostic.Create(
                 Rules.ErrorRule_1012,
                 serviceInfo.ServiceClassSymbol.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
-                        ServiceInfo.KnownServiceAttribute,
-                ServiceConst.AppintKnownServiceIdStart,
-                ServiceConst.AppintKnownServiceIdEnd,
+                ServiceInfo.KnownServiceAttribute,
+                start,
+                end,
                 id
                 )
                 );
