@@ -24,7 +24,7 @@
 
 ### 自动捕获 Rpc 异常
 
-在一些不期望中断业务流程的场景，可使用 <xref:Proxar.ServiceCore.Rpc.RpcHelper.AsRpcResult``1(Proxar.Tasks.ZFTask{``0})> ，捕获异常，阻止异常抛出。  
+在一些不期望中断业务流程的场景，可使用 <xref:Proxar.ServiceCore.Rpc.ZFTaskExtensions.AsRpcResult``1(Proxar.Tasks.ZFTask{``0})> ，捕获异常，阻止异常抛出。  
 使用此方式，建议判断返回值 <xref:Proxar.ServiceCore.Rpc.RpcResult`1>的<xref:Proxar.ServiceCore.Rpc.RpcResult`1.Code>，确认是否调用成功。  
 示例如下：
 
@@ -40,11 +40,11 @@ else
 }
 ```
 
-* **注意**：<xref:Proxar.ServiceCore.Rpc.RpcHelper.AsRpcResult``1(Proxar.Tasks.ZFTask{``0})> 并非万能，它只能捕获封装在 <xref:Proxar.Tasks.ZFTask`1>  中的后续异常，**不可捕获在调用发起阶段（如发送过程、序列化失败）立即抛出的同步异常**。发起阶段的异常，仍需使用 `try-catch` 包裹调用代码来捕获。
+* **注意**：<xref:Proxar.ServiceCore.Rpc.ZFTaskExtensions.AsRpcResult``1(Proxar.Tasks.ZFTask{``0})> 并非万能，它只能捕获封装在 <xref:Proxar.Tasks.ZFTask`1>  中的后续异常，**不可捕获在调用发起阶段（如发送过程、序列化失败）立即抛出的同步异常**。发起阶段的异常，仍需使用 `try-catch` 包裹调用代码来捕获。
 
 ### Rpc 超时
 
-`Rpc` 超时也是异常的一种，当发生 `Rpc` 超时，底层将会抛出 <xref:Proxar.ServiceCore.CustomException.ServiceRpcTimeoutException> 异常。请求-响应式的超时异常可被 <xref:Proxar.ServiceCore.Rpc.RpcHelper.AsRpcResult``1(Proxar.Tasks.ZFTask{``0})> 捕获处理。
+`Rpc` 超时也是异常的一种，当发生 `Rpc` 超时，底层将会抛出 <xref:Proxar.ServiceCore.CustomException.ServiceRpcTimeoutException> 异常。请求-响应式的超时异常可被 <xref:Proxar.ServiceCore.Rpc.ZFTaskExtensions.AsRpcResult``1(Proxar.Tasks.ZFTask{``0})> 捕获处理。
 
 ## Rpc 参数设定
 

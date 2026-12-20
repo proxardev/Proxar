@@ -178,7 +178,7 @@ var chatId = Service.ResolveUniqueServiceId<ChatService>(3);
 
 默认协议方法只能被服务端内部（含客户端经网关转发的内部服务）调用。需要让客户端或外部系统直接调用的服务，用一对特性标注：
 
-* 类上贴 <xref:Proxar.ServiceCore.ServiceExportAttribute>，指定外部代理标识符 `ProxyId`（当前模块内唯一）。
+* 类上贴 <xref:Proxar.ServiceCore.ExternalProxyIdAttribute>，指定外部代理标识符 `ProxyId`（当前模块内唯一）。
 * 具体方法上贴 <xref:Proxar.ServiceCore.ServiceMethodExportAttribute>，被标注的协议方法会被源生成器生成到外部代理（`服务名`+`ExternalProxy`）中。
 
 此外，对项目增加代理模块前缀配置：`csproj` 中 增加 `ModuleExternalProxyPreId`
