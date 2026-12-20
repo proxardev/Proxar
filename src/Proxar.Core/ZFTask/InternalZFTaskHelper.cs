@@ -29,7 +29,7 @@ internal static class InternalZFTaskHelper
         var task = ActorObjectPoolSingleton<ZFTask>.Current.Rent();
         SynchronizationContextHelper
             .GetSynchronization<ActorSynchronizationContext>()!
-            .RegisterPenddingZFTask(task);
+            .RegisterPendingZFTask(task);
         return task;
     }
 
@@ -37,9 +37,9 @@ internal static class InternalZFTaskHelper
     {
         SynchronizationContextHelper
             .GetSynchronization<ActorSynchronizationContext>()?
-            .UnRegisterPenddingZFTask(task);
+            .UnRegisterPendingZFTask(task);
 
-        if (task is IPoolable<ZFTask> poolable)
+        if (task is IInternalPoolable<ZFTask> poolable)
         {
             poolable.ReturnToPool();
         }
@@ -50,7 +50,7 @@ internal static class InternalZFTaskHelper
         var task = ActorObjectPoolSingleton<ZFTask<T>>.Current.Rent();
         SynchronizationContextHelper
             .GetSynchronization<ActorSynchronizationContext>()!
-            .RegisterPenddingZFTask(task);
+            .RegisterPendingZFTask(task);
         return task;
     }
 
@@ -58,9 +58,9 @@ internal static class InternalZFTaskHelper
     {
         SynchronizationContextHelper
             .GetSynchronization<ActorSynchronizationContext>()!
-            .UnRegisterPenddingZFTask(task);
+            .UnRegisterPendingZFTask(task);
 
-        if (task is IPoolable<ZFTask<T>> poolable)
+        if (task is IInternalPoolable<ZFTask<T>> poolable)
         {
             poolable.ReturnToPool();
         }

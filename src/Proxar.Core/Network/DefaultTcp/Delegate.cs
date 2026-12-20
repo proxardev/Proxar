@@ -21,4 +21,8 @@ using Proxar.Network.Interfaces;
 namespace Proxar.Network;
 
 
+/// <summary>
+/// TCP 连接建立并创建通道后触发的回调。
+/// </summary>
+/// <param name="channel">新建的通道。</param>
 public delegate void OnChannelConnectedCallback(IChannel channel);

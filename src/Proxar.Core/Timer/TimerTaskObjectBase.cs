@@ -68,7 +68,7 @@ internal abstract class TimerTaskObjectBase : BaseObject, IProxarTimerTask, ISyn
         synchronizationContext.Post(this);
     }
 
-    protected abstract void Run2();
+    protected abstract void RunCore();
 
     public void Cancel()
     {
@@ -89,6 +89,6 @@ internal abstract class TimerTaskObjectBase : BaseObject, IProxarTimerTask, ISyn
 
     public void RunAction()
     {
-        this.Run2();
+        this.RunCore();
     }
 }

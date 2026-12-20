@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+	  <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+  </PropertyGroup>
+	<PropertyGroup>
+		<ServerGarbageCollection>true</ServerGarbageCollection>
+		<ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="ScottPlot" Version="5.1.59" />
+	</ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Proxar.Core\Proxar.Core.csproj" />
+  </ItemGroup>
+
+</Project>

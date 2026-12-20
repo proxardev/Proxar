@@ -16,34 +16,17 @@
  */
 
 
-namespace Proxar.ServiceCore;
+namespace Proxar.IdGenerator.Interfaces;
 
 /// <summary>
-/// 定义服务的运行状态。
+/// 定义 ID 生成器接口，用于生成指定类型的唯一标识符。
 /// </summary>
-/// <remarks>
-/// 服务状态包括：未启动、正在运行、等待关闭和已关闭。
-/// 用于定义追踪服务的生命周期阶段。
-/// </remarks>
-public enum ServiceStatue
+/// <typeparam name="T">生成的标识符类型。</typeparam>
+public interface IIdGenerator<T>
 {
     /// <summary>
-    /// 服务尚未启动或处于未知状态。
+    /// 生成一个新的唯一标识符。
     /// </summary>
-    None = 0,
-
-    /// <summary>
-    /// 服务正在正常运行中。
-    /// </summary>
-    Running = 1,
-
-    /// <summary>
-    /// 服务已收到关闭信号，正在执行清理或等待当前任务完成。
-    /// </summary>
-    WaitClose = 3,
-
-    /// <summary>
-    /// 服务已完全停止，资源已释放。
-    /// </summary>
-    Close = 4
+    /// <returns>新生成的唯一标识符。</returns>
+    public T NewId();
 }

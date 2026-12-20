@@ -18,13 +18,23 @@
 
 namespace Proxar.ServiceCore.Rpc;
 
+/// <summary>
+/// 单次 RPC 调用的超时参数，用 using 包裹调用，结束后自动还原全局配置。
+/// </summary>
 public struct RpcArgs : IDisposable
 {
+    /// <summary>
+    /// 还原为全局超时配置。
+    /// </summary>
     public void Dispose()
     {
         ActorThreadScope.SpecialRpcTimeout = 0;
     }
 
+    /// <summary>
+    /// 设置本次调用的超时秒数。
+    /// </summary>
+    /// <param name="timeout">超时秒数；为 0 时使用全局配置。</param>
     public void SetTimeout(long timeout)
     {
         ActorThreadScope.SpecialRpcTimeout = timeout;

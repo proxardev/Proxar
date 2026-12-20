@@ -40,7 +40,7 @@ public class ServiceProxyGenerationOptions
 
     public string BaseInterfaceName { get; set; } = string.Empty;
 
-    public bool GeneralSpacialProxy { get; set; } = false;
+    public bool GeneralSpecialProxy { get; set; } = false;
 
     public string MethodFilterAttribute { get; set; } = string.Empty;
 

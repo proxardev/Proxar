@@ -31,11 +31,11 @@ public partial class CollectService : ServiceBase
     private List<long> costs = new List<long>(1000000);
 
     [ServiceMethod]
-    private void AddCost(List<long> datas)
+    private void AddCost(List<long> costs)
     {
-        if (datas != null && datas.Count > 0)
+        if (costs != null && costs.Count > 0)
         {
-            costs.AddRange(datas);
+            this.costs.AddRange(costs);
         }
     }
 

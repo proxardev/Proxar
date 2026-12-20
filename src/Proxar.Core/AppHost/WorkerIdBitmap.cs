@@ -26,7 +26,7 @@ namespace Proxar.AppHost;
 /// 默认 MaxWorkers = 2^14 = 16384，数据 2048 字节（+约 32 字节封装），常驻 L1。
 /// 只读场景无需任何同步；运行期并发增删需外部对 Add/Remove 加锁，Contains 可无锁并发读。
 /// </summary>
-public sealed class WorkerIdBitmap
+internal sealed class WorkerIdBitmap
 {
     public const int DefaultMaxWorkers = 1 << 14;   // 16384
 

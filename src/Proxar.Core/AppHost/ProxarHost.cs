@@ -20,8 +20,6 @@ using Proxar.Core;
 using Proxar.IdGenerator.Interfaces;
 using Proxar.ServiceCore;
 using Proxar.ServiceCore.Interfaces;
-using Proxar.Timer;
-using System.Diagnostics;
 
 namespace Proxar.AppHost;
 
@@ -60,25 +58,21 @@ public class ProxarHost : Singleton<ProxarHost>
         AppOptions = options ?? throw new ArgumentNullException(nameof(options));
     }
 
+    /// <summary>
+    /// 请求退出程序主循环；不会立即终止进程。
+    /// </summary>
+    /// <remarks>
+    /// 不会立即终止进程。主线程将通知、等待其他工作线程退出，随后退出进程。
+    /// </remarks>
     public void Exit()
     {
-        foreach (var serviceWorkerThread in ServiceManager.Instance.ServiceWorkerThreads)
-        {
-            serviceWorkerThread.Cts.Cancel();
-        }
-        foreach (var serviceWorkerThread in ServiceManager.Instance.ServiceWorkerThreads)
-        {
-            serviceWorkerThread.Thread.Join(5000);
-        }
-
-        TimerManager.Instance.HashedWheelTimer.Stop();
-        Console.WriteLine("Exit completed.");
-        var process = Process.GetCurrentProcess();
-        Console.WriteLine($"Total threads: {process.Threads.Count}");
-        foreach (ProcessThread pt in process.Threads)
-        {
-            Console.WriteLine($"Thread ID: {pt.Id}, State: {pt.ThreadState}");
-        }
+        StartHelper.ExitMainLoop = true;
     }
+
+
+    /// <summary>
+    /// 服务线程池线程数。
+    /// </summary>
+    public int ThreadCount => ServiceConfig.ThreadCount;
 
 }

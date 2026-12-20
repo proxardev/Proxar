@@ -57,7 +57,7 @@ public sealed class ZFTask : ZFTaskBase<ZFTask>, ICriticalNotifyCompletion, ITas
     /// <summary>
     /// 用于调度下一帧延续的处理程序。由框架在初始化时注入。
     /// </summary>
-    public static Action<Action>? NextFrameHander;
+    public static Action<Action>? NextFrameHandler;
 
     /// <summary>
     /// 创建一个在下一帧完成的 <see cref="ZFTask"/>，用于异步等待当前帧结束。
@@ -72,8 +72,8 @@ public sealed class ZFTask : ZFTaskBase<ZFTask>, ICriticalNotifyCompletion, ITas
 
     private static void NextFrame(ZFTask task)
     {
-        ThrowHelper.ThrowIfNull(NextFrameHander);
-        NextFrameHander.Invoke(task.SetResult);
+        ThrowHelper.ThrowIfNull(NextFrameHandler);
+        NextFrameHandler.Invoke(task.SetResult);
     }
 
     /// <summary>

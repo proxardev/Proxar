@@ -20,6 +20,9 @@ using System;
 
 namespace System.Runtime.CompilerServices
 {
+    /// <summary>
+    /// 为 .NET 5 以下的目标框架补齐模块初始化器特性，供编译器识别。
+    /// </summary>
     [AttributeUsage(AttributeTargets.Method, Inherited = false, AllowMultiple = false)]
     public sealed class ModuleInitializerAttribute : Attribute
     {

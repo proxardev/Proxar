@@ -15,7 +15,9 @@
  * limitations under the License.
  */
 
+using Proxar.CustomAttribute;
 using Proxar.ServiceCore.Interfaces;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Proxar.ServiceCore;
@@ -24,7 +26,12 @@ namespace Proxar.ServiceCore;
 
 
 
-
+/// <summary>
+/// 
+/// </summary>
+/// <typeparam name="TProxy">The type of the proxy.</typeparam>
+[ExcludeFromDoc]
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static class ProxyFactory<TProxy> where TProxy : IServiceProxyBase
 {
     [AllowNull]
@@ -32,11 +39,23 @@ public static class ProxyFactory<TProxy> where TProxy : IServiceProxyBase
     [AllowNull]
     internal static Func<long, IMessageInvoker, TProxy> CreateWithInvoker { get; private set; }
 
+    /// <summary>
+    /// Registers the specified factory.
+    /// </summary>
+    /// <param name="factory">The factory.</param>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void Register(Func<long, TProxy> factory)
     {
         Create = factory;
     }
 
+    /// <summary>
+    /// Registers the create with invoker.
+    /// </summary>
+    /// <param name="factory">The factory.</param>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterCreateWithInvoker(Func<long, IMessageInvoker, TProxy> factory)
     {
         CreateWithInvoker = factory;

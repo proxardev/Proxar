@@ -22,6 +22,9 @@ using Proxar.ServiceCore;
 namespace Proxar.Time;
 
 
+/// <summary>
+/// 帧时间相关
+/// </summary>
 public static class FrameTimeHelper
 {
 
@@ -35,9 +38,9 @@ public static class FrameTimeHelper
 
 
     /// <summary>
-    /// 获取当前帧 的毫秒级时间戳。
+    /// 获取当前帧的毫秒级时间戳。
     /// </summary>
-    /// <returns>当前帧 的毫秒级时间戳。</returns>
+    /// <returns>当前帧的毫秒级时间戳。</returns>
     public static long GetMilliSeconds()
     {
         var time = ActorThreadScope.MilliSecondsTimeCache;
@@ -50,9 +53,9 @@ public static class FrameTimeHelper
     }
 
     /// <summary>
-    /// 获取当前帧 的秒级时间戳。
+    /// 获取当前帧的秒级时间戳。
     /// </summary>
-    /// <returns>当前帧 的秒级时间戳。</returns>
+    /// <returns>当前帧的秒级时间戳。</returns>
     public static long GetSeconds()
     {
         var time = ActorThreadScope.SecondsCache;

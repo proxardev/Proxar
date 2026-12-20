@@ -45,7 +45,7 @@ public abstract partial class ServiceBase : IService
     private IIdGenerator<long> msgSeqGenerator { get; set; } = SnowflakeIdHelper.CreateSnowflakeIdGenerator();
 
 
-    private ServiceStatue serviceStatue = ServiceStatue.None;
+    private ServiceStatus serviceStatus = ServiceStatus.None;
 
     /// <summary>
     /// 获取此服务所属的服务组。
@@ -181,37 +181,37 @@ public abstract partial class ServiceBase : IService
         this.queue = null;
     }
 
-    private void SetServiceStatueRunning()
+    private void SetRunningServiceStatus()
     {
-        this.serviceStatue = ServiceStatue.Running;
+        this.serviceStatus = ServiceStatus.Running;
     }
 
-    private void SetServiceStatueWaitClose()
+    private void SetWaitCloseServiceStatus()
     {
-        this.serviceStatue = ServiceStatue.WaitClose;
+        this.serviceStatus = ServiceStatus.WaitClose;
     }
 
-    private void SetServiceStatueClose()
+    private void SetCloseServiceStatus()
     {
-        this.serviceStatue = ServiceStatue.Close;
+        this.serviceStatus = ServiceStatus.Close;
     }
 
     /// <summary>
     /// 获取此服务的当前状态。
     /// </summary>
-    /// <returns>一个 <see cref="ServiceStatue"/> 枚举值。</returns>
-    public ServiceStatue GetServiceStatue()
+    /// <returns>一个 <see cref="ServiceStatus"/> 枚举值。</returns>
+    public ServiceStatus GetServiceStatus()
     {
-        return this.serviceStatue;
+        return this.serviceStatus;
     }
 
     /// <summary>
     /// 检查此服务是否处于指定状态。
     /// </summary>
-    /// <param name="serviceStatue">要检查的状态。</param>
+    /// <param name="serviceStatus">要检查的状态。</param>
     /// <returns>如果服务处于指定状态则返回 <c>true</c>，否则返回 <c>false</c>。</returns>
-    public bool IsServiceStatue(ServiceStatue serviceStatue)
+    public bool IsServiceStatus(ServiceStatus serviceStatus)
     {
-        return this.serviceStatue == serviceStatue;
+        return this.serviceStatus == serviceStatus;
     }
 }

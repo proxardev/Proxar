@@ -20,7 +20,7 @@ using System.ComponentModel;
 namespace Proxar.ServiceCore;
 
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class ProtoBase
+internal static class ProtoBase
 {
     public const int BaseProtoStart = 900;
 
@@ -43,4 +43,5 @@ public static class ProtoBase
     public const int ServiceClose2 = 908;
 
     public const int RpcCallbackError = 909;
+
 }

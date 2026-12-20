@@ -91,7 +91,7 @@ public abstract partial class ServiceBase : IAction<bool>
         return true;
     }
 
-    public bool Execute()
+    bool IAction<bool>.Execute()
     {
         return this.PopMessage2Cur();
     }

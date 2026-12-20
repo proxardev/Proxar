@@ -17,17 +17,25 @@
 
 namespace Proxar.ServiceCore.Rpc;
 
-public static class RpcConfig
+internal static class RpcConfig
 {
     public static bool IsLocalRpcCheckTimeout { get; internal set; } = true;
     public static long GlobalRpcTimeoutSeconds { get; internal set; } = 60;
 }
 
+/// <summary>
+/// RPC 配置生成器。
+/// </summary>
 public class RpcConfigBuilder
 {
     private List<Action> Actions = new List<Action>();
 
 
+    /// <summary>
+    /// 设置本地 RPC 是否检查超时；为 false 时本地调用不抛超时异常。
+    /// </summary>
+    /// <param name="check">是否检查超时。</param>
+    /// <returns>当前配置生成器。</returns>
     public RpcConfigBuilder ConfigureLocalRpcCheckTimeout(bool check)
     {
         var action = () =>
@@ -38,6 +46,11 @@ public class RpcConfigBuilder
         return this;
     }
 
+    /// <summary>
+    /// 设置全局 RPC 超时秒数。
+    /// </summary>
+    /// <param name="timeoutSeconds">超时秒数，默认 60。</param>
+    /// <returns>当前配置生成器。</returns>
     public RpcConfigBuilder ConfigureGlobalRpcTimeoutSeconds(long timeoutSeconds)
     {
         var action = () =>

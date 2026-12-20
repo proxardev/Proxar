@@ -87,7 +87,7 @@ public class TimerBase : BaseObject, ITimerObject
     private long TimerCall(long milliSecond, ZFTask task)
     {
         var id = timerIdGenerator.NewId();
-        var timer = TimerTaskObject2<ZFTask>.Rent().Init(id, task, FinishTask, this.RemoveTimerCache, true);
+        var timer = TimerTaskObject<ZFTask>.Rent().Init(id, task, FinishTask, this.RemoveTimerCache, true);
         var timeoutId = this.TimerCall(milliSecond, timer);
         this.timerDict[id] = timer;
         this.timeoutIdMaps[id] = timeoutId;

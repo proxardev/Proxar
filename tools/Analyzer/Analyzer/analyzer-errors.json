@@ -5,9 +5,9 @@
     {
       "tool": {
         "name": "Microsoft(R) Visual C# 编译器",
-        "version": "5.9.0.0",
-        "fileVersion": "5.9.0-1.26505.111 (a8dd0577c5c13f43a2f57fe33b4ff11b90f6371e)",
-        "semanticVersion": "5.9.0",
+        "version": "5.12.0.0",
+        "fileVersion": "5.12.0-1.26569.104 (d203efbcc95e6e682202de9bfe890a1bfd20a3f9)",
+        "semanticVersion": "5.12.0",
         "language": "zh-CN"
       },
       "results": [

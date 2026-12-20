@@ -28,6 +28,9 @@ namespace Proxar.ServiceCore;
 /// </remarks>
 public partial class ServiceBase_ExternalProxyClass : IExternalProxy
 {
+    /// <summary>
+    /// 私有服务方法封装，外部不应使用。
+    /// </summary>
     protected ISecretService SecretService => ServiceCore.SecretService.Instance;
 
     /// <inheritdoc/>

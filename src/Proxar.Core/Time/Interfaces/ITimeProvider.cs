@@ -18,7 +18,13 @@
 
 namespace Proxar.Time.Interfaces;
 
+/// <summary>
+/// 提供当前 UTC 时间。
+/// </summary>
 public interface ITimeProvider
 {
+    /// <summary>
+    /// 获取当前的 UTC 时间。
+    /// </summary>
     DateTimeOffset UtcNow { get; }
 }

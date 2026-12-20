@@ -23,18 +23,18 @@ using Proxar.Utilities;
 
 namespace Proxar.Timer;
 
-internal class TimerTaskObject2<T> : TimerTaskObjectBase, IResettable, IPoolable2 where T : class
+internal class TimerTaskObject<T> : TimerTaskObjectBase, IResettable, IPoolable where T : class
 {
     private T? args;
     private Action<T>? func;
 
-    private static readonly ObjectPool<TimerTaskObject2<T>> Pool = PoolProvider.Instance.Create<TimerTaskObject2<T>>();
-    internal static TimerTaskObject2<T> Rent()
+    private static readonly ObjectPool<TimerTaskObject<T>> Pool = PoolProvider.Instance.Create<TimerTaskObject<T>>();
+    internal static TimerTaskObject<T> Rent()
     {
         return Pool.Get();
     }
 
-    public TimerTaskObject2<T> Init(long id, T args, Action<T> func, Action<long> onInvoke, bool runClearInfo = true)
+    public TimerTaskObject<T> Init(long id, T args, Action<T> func, Action<long> onInvoke, bool runClearInfo = true)
     {
         this.func = func;
         this.args = args;
@@ -42,7 +42,7 @@ internal class TimerTaskObject2<T> : TimerTaskObjectBase, IResettable, IPoolable
         return this;
     }
 
-    protected override void Run2()
+    protected override void RunCore()
     {
         var func = this.func;
         var args = this.args!;

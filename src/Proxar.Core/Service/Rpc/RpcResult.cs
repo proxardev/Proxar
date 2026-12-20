@@ -20,10 +20,25 @@ using Proxar.ServiceCore.CustomException;
 
 namespace Proxar.ServiceCore.Rpc;
 
+/// <summary>
+/// 封装 RPC 调用的结果或失败信息。
+/// </summary>
+/// <typeparam name="T">返回值类型。</typeparam>
 public struct RpcResult<T>
 {
+    /// <summary>
+    /// 调用成功时的返回值；失败时为默认值。
+    /// </summary>
     public T? Value { get; private set; } = default(T);
+
+    /// <summary>
+    /// 调用结果码。
+    /// </summary>
     public RpcCode Code { get; private set; }
+
+    /// <summary>
+    /// 调用失败时的异常；成功时为 null。
+    /// </summary>
     public Exception? Exception { get; private set; } = null;
 
     internal RpcResult(T value)

@@ -25,7 +25,7 @@ public static class TestResultHelper
 
     public static void SetFinishTest(Exception? exception = null, string info = "")
     {
-        var belongTestResultAction = IntergrationTestResultActorSingleton
+        var belongTestResultAction = IntegrationTestResultActorSingleton
             .Current
             .TestResultAction;
         if (exception == null)

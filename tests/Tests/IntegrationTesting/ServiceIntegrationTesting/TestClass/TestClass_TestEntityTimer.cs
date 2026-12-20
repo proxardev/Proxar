@@ -32,9 +32,9 @@ public class TestClass_TestEntityTimer : TestClass_TestTimerBase
     }
 
     [Theory]
-    [InlineData(nameof(TestService_TimerProxy.DestoryTimerEntity_TimerEndLifeTime), 100)]
-    [InlineData(nameof(TestService_TimerProxy.RecursionDestoryTimerEntity_TimerEndLifeTime), 100, 1000)]
-    [InlineData(nameof(TestService_TimerProxy.RecursionDestoryTimerEntity_TimerEndLifeTime), 1000, 1000)]
+    [InlineData(nameof(TestService_TimerProxy.DestroyTimerEntity_TimerEndLifeTime), 100)]
+    [InlineData(nameof(TestService_TimerProxy.RecursionDestroyTimerEntity_TimerEndLifeTime), 100, 1000)]
+    [InlineData(nameof(TestService_TimerProxy.RecursionDestroyTimerEntity_TimerEndLifeTime), 1000, 1000)]
     internal async Task CallMethodTest2(string methodName, int args = int.MinValue, int args2 = int.MinValue,
         int args3 = int.MinValue,
         int args4 = int.MinValue

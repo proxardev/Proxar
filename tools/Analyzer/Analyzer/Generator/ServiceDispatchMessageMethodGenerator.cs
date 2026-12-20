@@ -76,7 +76,7 @@ public class ServiceDispatchMessageMethodGenerator : IIncrementalGenerator
             try
             {
                 var (((serviceInfos, rpcInfo), buildProperty), assemblyName) = info;
-                var ModuleExternalProxyPreId = buildProperty.moduleId;
+                var moduleExternalProxyPreId = buildProperty.moduleId;
                 var isFramework = buildProperty.isFramework;
                 var uniqueServices = serviceInfos
                     .GroupBy(info => info.GetFullClassName())  // 按类名分组
@@ -85,11 +85,11 @@ public class ServiceDispatchMessageMethodGenerator : IIncrementalGenerator
                 foreach (var uniqueService in uniqueServices)
                 {
                     uniqueService.IsFramework = isFramework;
-                    var sourceCode = GenerateServiceDispatchPartialClass(uniqueService, "");
+                    var sourceCode = GenerateServiceDispatchPartialClass(uniqueService, moduleExternalProxyPreId, "");
                     var fileName = $"{uniqueService.GetNamespace().ToFileName()}.{uniqueService.GetClassName().ToFileName()}_DispatchTable.g.cs";
                     productionContext.AddSource(fileName, SourceText.From(sourceCode, Encoding.UTF8));
 
-                    ServiceProxyClassGenerate.GenerateProxyClass(ModuleExternalProxyPreId, productionContext, uniqueService);
+                    ServiceProxyClassGenerate.GenerateProxyClass(moduleExternalProxyPreId, productionContext, uniqueService);
                 }
                 var code = ServiceSequenceGenerator.GenerateKnownServiceInitializer(assemblyName, uniqueServices);
                 var knownServiceInitializerFile = $"KnownServiceRegister.g.cs";
@@ -239,7 +239,7 @@ public class ServiceDispatchMessageMethodGenerator : IIncrementalGenerator
     }
 
     // 生成分部类代码
-    private static string GenerateServiceDispatchPartialClass(ServiceInfo serviceInfo, string rpcCallBackFunc)
+    private static string GenerateServiceDispatchPartialClass(ServiceInfo serviceInfo, int moduleExternalProxyPreId, string rpcCallBackFunc)
     {
         var namespaceName = serviceInfo.GetNamespace(out var _, string.Empty);
         var className = serviceInfo.GetClassName();
@@ -308,6 +308,8 @@ using Proxar.ServiceCore.Message;
 
 {TryGenerateKnownServiceInfo(serviceInfo)}
 
+{TryGenerateServiceExternalProxyInfo(serviceInfo, moduleExternalProxyPreId)}
+
 {docData}
     protected {dispatchModifier} void Dispatch(int proto, IServiceMessage msg)
     {{
@@ -334,7 +336,6 @@ using Proxar.ServiceCore.Message;
         return code;
     }
 
-
     private static string TryGenerateKnownServiceInfo(ServiceInfo serviceInfo)
     {
         if (!serviceInfo.TryGetKnownServiceSequence(out int serviceSequenceId))
@@ -343,14 +344,35 @@ using Proxar.ServiceCore.Message;
         }
 
         var code = $@"
+    /// <summary>
+    /// 知名服务的序列Id
+    /// </summary>
     public const int KnownServiceSequenceId = {serviceSequenceId};
 
 #if NET10_0_OR_GREATER
     
+    /// <summary>
+    /// 知名服务的序列Id
+    /// </summary>
     public static int GetKnownServiceSequenceId() => {serviceSequenceId};
 
 #endif
 
+";
+        return code;
+    }
+
+
+    private static string TryGenerateServiceExternalProxyInfo(ServiceInfo serviceInfo, int moduleExternalProxyPreId)
+    {
+        if (!serviceInfo.TryGetSubExternalProxyId(out int subExternalProxyId))
+        {
+            return "";
+        }
+
+        var code = $@"
+    public const int SubExternalProxyId = {subExternalProxyId};
+    public const int ExternalProxyId =  {moduleExternalProxyPreId} * 100000 + {subExternalProxyId};
 ";
         return code;
     }

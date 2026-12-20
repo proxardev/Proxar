@@ -21,9 +21,15 @@ using Proxar.Tasks;
 namespace Proxar.Network;
 
 
-
+/// <summary>
+/// 按应用配置启动内部或外部网络 TCP 监听。
+/// </summary>
 public static class NetWorkV2Helper
 {
+    /// <summary>
+    /// 启动内部网络 TCP 监听；IP 为空或端口为 0 时不启动。
+    /// </summary>
+    /// <returns>启动任务。</returns>
     public static async ZFTask ConfigureInternalNet()
     {
         var ip = ProxarHost.Instance.AppOptions.Ip;
@@ -34,6 +40,11 @@ public static class NetWorkV2Helper
         }
     }
 
+    /// <summary>
+    /// 启动外部网络 TCP 监听，用于客户端接入；IP 为空或端口为 0 时不启动。
+    /// </summary>
+    /// <param name="onClientChannelConnectedCallback">连接建立时的回调，可为 null。</param>
+    /// <returns>启动任务。</returns>
     public static async ZFTask ConfigureExternalNet(OnChannelConnectedCallback? onClientChannelConnectedCallback)
     {
         var clientIp = ProxarHost.Instance.AppOptions.ClientIp;

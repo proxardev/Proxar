@@ -17,7 +17,7 @@
 
 #pragma warning disable CS1591
 
-namespace ZFSourceGenerator
+namespace Proxar.CodeGenerator
 {
     public static class Helper
     {

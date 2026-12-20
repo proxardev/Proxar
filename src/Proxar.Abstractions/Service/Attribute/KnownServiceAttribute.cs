@@ -32,6 +32,10 @@ public class KnownServiceAttribute : Attribute
     /// </summary>
     public int Sequence { get; }
 
+    /// <summary>
+    /// 使用指定序列号初始化。
+    /// </summary>
+    /// <param name="sequence">知名服务的唯一序列号。</param>
     public KnownServiceAttribute(int sequence)
     {
         Sequence = sequence;

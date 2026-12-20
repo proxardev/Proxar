@@ -51,7 +51,7 @@ internal class GlobalTestResultSingleton :
 
     public void ExeAction(Exception? exception, string info)
     {
-        if (!IntergrationTestResultActorSingleton.Current.FailAfterExecGlobalResultAction)
+        if (!IntegrationTestResultActorSingleton.Current.FailAfterExecGlobalResultAction)
         {
             return;
         }

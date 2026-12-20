@@ -34,11 +34,11 @@ public partial class TestMemoryService : ServiceBase
     /// <param name="timerObject"></param>
     /// <param name="cnt"></param>
     /// <returns></returns>
-    private async ZFTask<string> Timer_CreateAndDestory_NotLeak(ITimerObject timerObject, int cnt)
+    private async ZFTask<string> Timer_CreateAndDestroy_NotLeak(ITimerObject timerObject, int cnt)
     {
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;
         var time = 1L;
-        Func<ZFTask> createAndDestoryAction = async () =>
+        Func<ZFTask> createAndDestroyAction = async () =>
         {
             for (int i = 0; i < singleCnt; i++)
             {
@@ -60,16 +60,16 @@ public partial class TestMemoryService : ServiceBase
         };
 
         var leakInfo = await MemoryLeakTestHelper.AssertMemoryLeak(
-            createAndDestoryAction
+            createAndDestroyAction
             );
         return leakInfo;
 
     }
 
     [ServiceMethod]
-    private async ZFTask GlobalTimer_CreateAndDestory_NotLeak(int cnt)
+    private async ZFTask GlobalTimer_CreateAndDestroy_NotLeak(int cnt)
     {
-        var leakInfo = await Timer_CreateAndDestory_NotLeak(
+        var leakInfo = await Timer_CreateAndDestroy_NotLeak(
             TimerActorSingleton.Current,
             cnt
             );
@@ -78,10 +78,10 @@ public partial class TestMemoryService : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask EntityTimer_CreateAndDestory_NotLeak(int cnt)
+    private async ZFTask EntityTimer_CreateAndDestroy_NotLeak(int cnt)
     {
         var entity = new TimerEntityWith1MB();
-        var leakInfo = await Timer_CreateAndDestory_NotLeak(
+        var leakInfo = await Timer_CreateAndDestroy_NotLeak(
             entity,
             cnt
             );
@@ -90,10 +90,10 @@ public partial class TestMemoryService : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask Service_CreateAndDestory_NotLeak(int cnt)
+    private async ZFTask Service_CreateAndDestroy_NotLeak(int cnt)
     {
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;
-        Func<ZFTask> createAndDestoryAction = async () =>
+        Func<ZFTask> createAndDestroyAction = async () =>
         {
             var testMemoryServiceProxys = new List<TestMemoryServiceProxyClass>();
             for (int i = 0; i < singleCnt; i++)
@@ -116,7 +116,7 @@ public partial class TestMemoryService : ServiceBase
         };
 
         var leakInfo = await MemoryLeakTestHelper.AssertMemoryLeak(
-            createAndDestoryAction
+            createAndDestroyAction
             );
         TestResultHelper.SetFinishTest(info: $"内存泄漏量 {leakInfo}");
     }
@@ -134,10 +134,10 @@ public partial class TestMemoryService : ServiceBase
     [ServiceMethod]
     private async ZFTask Service_CallMethod_NotLeak(int cnt)
     {
-        var datas = new List<int>(1024 * 1024 / 4);
-        for (int i = 0; i < datas.Capacity; i++)
+        var data = new List<int>(1024 * 1024 / 4);
+        for (int i = 0; i < data.Capacity; i++)
         {
-            datas.Add(i);
+            data.Add(i);
         }
 
         var testMemoryServiceProxys = RangeHelper.Range(10)
@@ -154,7 +154,7 @@ public partial class TestMemoryService : ServiceBase
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;
         Func<ZFTask> callMethod = async () =>
         {
-            var randomDatas = new List<int>(datas);
+            var randomDatas = new List<int>(data);
             var tasks = RangeHelper.Range(singleCnt)
                 .Select(_ => RandomHelper.RandomList(testMemoryServiceProxys).CallMethodTest(randomDatas))
                 .ToList();
@@ -175,10 +175,10 @@ public partial class TestMemoryService : ServiceBase
     [ServiceMethod]
     private async ZFTask Service_CallMethod_NotLeak2(int cnt)
     {
-        var datas = new List<int>(1024 * 1024 / 4);
-        for (int i = 0; i < datas.Capacity; i++)
+        var data = new List<int>(1024 * 1024 / 4);
+        for (int i = 0; i < data.Capacity; i++)
         {
-            datas.Add(i);
+            data.Add(i);
         }
 
         var testMemoryServiceProxys = RangeHelper.Range(10)
@@ -195,9 +195,9 @@ public partial class TestMemoryService : ServiceBase
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;
         for (int i = 0; i < 10; i++)
         {
-            var randomDatas = new List<int>(datas);
+            var randomData = new List<int>(data);
             var tasks = RangeHelper.Range(singleCnt)
-                .Select(_ => RandomHelper.RandomList(testMemoryServiceProxys).CallMethodTest(randomDatas))
+                .Select(_ => RandomHelper.RandomList(testMemoryServiceProxys).CallMethodTest(randomData))
                 .ToList();
 
             await Proxar.Tasks.ZFTaskHelper.WhenAll(tasks);
@@ -212,7 +212,7 @@ public partial class TestMemoryService : ServiceBase
     }
 
     [ServiceMethod]
-    private int CallMethodTest(List<int> datas)
+    private int CallMethodTest(List<int> data)
     {
         return 0;
     }
@@ -221,10 +221,10 @@ public partial class TestMemoryService : ServiceBase
     [ServiceMethod]
     private async ZFTask Service_SendMethod_NotLeak(int cnt)
     {
-        var datas = new List<int>(1024 * 1024 / 4);
-        for (int i = 0; i < datas.Capacity; i++)
+        var data = new List<int>(1024 * 1024 / 4);
+        for (int i = 0; i < data.Capacity; i++)
         {
-            datas.Add(i);
+            data.Add(i);
         }
 
         var serviceId = Service.CreateService<TestMemoryService>();
@@ -234,10 +234,10 @@ public partial class TestMemoryService : ServiceBase
         var singleCnt = cnt / MemoryLeakTestHelper.TestRoundCnt;
         Func<ZFTask> callMethod = async () =>
         {
-            var randomDatas = new List<int>(datas);
+            var randomData = new List<int>(data);
             for (int i = 0; i < singleCnt; i++)
             {
-                testMemoryServiceProxy.SendMethodTest(randomDatas);
+                testMemoryServiceProxy.SendMethodTest(randomData);
             }
 
             await testMemoryServiceProxy.ExecuteEchoConfirm();
@@ -251,7 +251,7 @@ public partial class TestMemoryService : ServiceBase
     }
 
     [ServiceMethod]
-    private void SendMethodTest(List<int> datas)
+    private void SendMethodTest(List<int> data)
     {
     }
 }

@@ -24,7 +24,7 @@ using Proxar.ServiceSynchronizationContext;
 namespace Proxar.ServiceCore.Message;
 
 
-internal class ContextActionMessage : NativeServiceMessage, IPoolable2, IResettable
+internal class ContextActionMessage : NativeServiceMessage, IPoolable, IResettable
 {
     private object? state;
     private SendOrPostCallback? sendOrPostCallback1;

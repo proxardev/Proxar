@@ -17,13 +17,13 @@
 
 
 using Proxar.ServiceCore;
+using Proxar.ServiceCore.Interfaces;
 using TestShared;
 
 namespace ServiceIntegrationTesting;
 
 
-[ServiceExport]
-public partial class TestService_ReceiveMessage : ServiceBase
+public partial class TestService_ReceiveMessage : ServiceBase, IExternalService
 {
     [ServiceMethod]
     [ServiceMethodExport]
@@ -45,7 +45,7 @@ public partial class TestService_ReceiveMessage : ServiceBase
     [ServiceMethodExport]
     private bool ThrowException()
     {
-        IntergrationTestResultActorSingleton.Current.FailAfterExecGlobalResultAction = false;
+        IntegrationTestResultActorSingleton.Current.FailAfterExecGlobalResultAction = false;
         var proxy = Service.GetServiceProxy<TestService_ReceiveMessageProxy>(this.GetServiceId());
         proxy.Queue0.SetFailAfterExecGlobalResultAction();
 
@@ -57,6 +57,6 @@ public partial class TestService_ReceiveMessage : ServiceBase
     [ServiceMethodExport]
     private void SetFailAfterExecGlobalResultAction()
     {
-        IntergrationTestResultActorSingleton.Current.FailAfterExecGlobalResultAction = true;
+        IntegrationTestResultActorSingleton.Current.FailAfterExecGlobalResultAction = true;
     }
 }

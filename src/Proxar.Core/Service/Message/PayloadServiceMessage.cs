@@ -49,6 +49,9 @@ public abstract class PayloadServiceMessage : AbstractServiceMessage, IBufferWri
     {
     }
 
+    /// <summary>
+    /// 重置并归还对象池
+    /// </summary>
     protected override void ResetForPool()
     {
         isSerializeArgs = false;

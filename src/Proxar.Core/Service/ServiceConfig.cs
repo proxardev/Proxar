@@ -22,6 +22,7 @@ using Proxar.Time;
 
 namespace Proxar.ServiceCore;
 
+
 internal static class ServiceConfig
 {
     internal static int ServiceSnowflakeIdBaseYear { get; set; } = 2026;
@@ -51,7 +52,7 @@ internal static class ServiceConfig
         return snowflakeInfo;
     }
 
-    public static ISnowflakeInfo SnowflakeInfo => GetSnowflakeInfo();
+    internal static ISnowflakeInfo SnowflakeInfo => GetSnowflakeInfo();
 
 
 }

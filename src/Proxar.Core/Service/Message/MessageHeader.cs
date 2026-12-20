@@ -32,6 +32,9 @@ public class MessageHeader : IMessageHeader
 {
     private long[] _data;
 
+    /// <summary>
+    /// 构造
+    /// </summary>
     public MessageHeader()
     {
         //_data = ArrayPool<long>.Shared.Rent(IMessageHeader.MaxSlotCount);
@@ -136,6 +139,7 @@ public class MessageHeader : IMessageHeader
         return obj;
     }
 
+    /// <inheritdoc/>
     public void Dispose()
     {
         if (_data != null)
@@ -143,6 +147,8 @@ public class MessageHeader : IMessageHeader
         }
     }
 
+
+    /// <inheritdoc/>
     public void ReturnToPool()
     {
         Pool.Return(this);

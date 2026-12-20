@@ -24,7 +24,7 @@ internal static class Extensions
 {
     public static void CheckReturnOrDispose<T>(this T self)
     {
-        if (self is IPoolable2 poolable2)
+        if (self is IPoolable poolable2)
         {
             poolable2.ReturnToPool();
         }

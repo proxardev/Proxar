@@ -9,6 +9,6 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\CallReponseServiceTimerBenchMark\CallReponseServiceTimerBenchMark.csproj" />
+	  <ProjectReference Include="..\CallReponseServiceTimerBenchmark\CallResponseServiceTimerBenchmark.csproj" />
 	</ItemGroup>
 </Project>

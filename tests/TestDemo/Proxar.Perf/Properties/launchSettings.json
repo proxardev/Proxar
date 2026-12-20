@@ -1,0 +1,40 @@
+{
+  "profiles": {
+    "Proxar.Perf": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=8 --fanouts=10,20,30,40,50,60,70,80,90,100,110,120"
+    },
+    "128-2000步进-0payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=64\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=1"
+    },
+    "32-2000步进-0payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4"
+    },
+    "16-2000步进-0payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=8\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=8"
+    },
+    "32-2000步进-32payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=32"
+    },
+    "32-2000步进-128payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=128"
+    },
+    "32-2000步进-256payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=256"
+    },
+    "32-2000步进-1024payload": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=1024"
+    },
+    "test": {
+      "commandName": "Project",
+      "commandLineArgs": "--scenario=fanout --actors=64\r\n--payload=0\r\n--fanouts=2000,4000,6000,8000"
+    }
+  }
+}

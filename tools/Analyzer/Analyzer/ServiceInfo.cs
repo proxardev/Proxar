@@ -30,18 +30,20 @@ using System.Linq;
 
 namespace Analyzer
 {
+    public delegate bool TryGetServiceSpecialId(INamedTypeSymbol namedTypeSymbol, out int id);
 
     public class ServiceInfo
     {
         public static (int, int) ReservedProto = (ServiceConst.MinReservedProto, ServiceConst.MaxReservedProto);
         public static string ServiceMethodAttributeName => typeof(ServiceMethodAttribute).FullName;
-        public static string ServiceExportAttribute => typeof(ServiceExportAttribute).FullName;
+        public static string ExternalProxyIdAttribute => typeof(ExternalProxyIdAttribute).FullName;
         public static string ModuleExternalProxyPreIdField = "ModuleExternalProxyPreId";
         public static string ExternalProxyIdField = "proxyId";
         public static string ServiceMethodExportAttribute => typeof(ServiceMethodExportAttribute).FullName;
         public static string ServiceMethodActionAttribute => typeof(ServiceMethodActionAttribute).FullName;
         public static string KnownServiceAttribute => typeof(KnownServiceAttribute).FullName;
         public static string IknownServiveFullName => typeof(IKnownService).FullName;
+        public static string IExternalServiceFullName => typeof(IExternalService).FullName;
         public static string KnownServiceIdField => "sequence";
         public static string IServiceFullName => typeof(IService).FullName;
         public static string IServiceProxy => "IServiceProxy";
@@ -397,57 +399,62 @@ namespace Analyzer
             return (proto, number);
         }
 
-        public int GetOriginalProxyId()
+        public bool IsExternalService()
         {
-            TryGetOriginalProxyId(ServiceClassSymbol, out var proxyId);
-            return proxyId;
+            var valid = ServiceClassSymbol.AllInterfaces.Any(x => x.ToDisplayString() == IExternalServiceFullName);
+            return valid;
         }
 
-
-        public int GetProxyId(int moduleExternalProxyPreId)
-        {
-            var succ = TryGetOriginalProxyId(ServiceClassSymbol, out var proxyId);
-            if (!succ)
-            {
-                return 0;
-            }
-            return moduleExternalProxyPreId * 100000 + proxyId;
-        }
-
-        public static bool TryGetOriginalProxyId(INamedTypeSymbol namedTypeSymbol, out int id)
+        public bool TryGetSubExternalProxyId(out int id)
         {
             id = 0;
-            if (!namedTypeSymbol.IsDefineAttrValue(ServiceInfo.ServiceExportAttribute))
+            if (!this.IsExternalService())
             {
                 return false;
             }
-            var succ = namedTypeSymbol.TryGetSymbolAttrValue<int>(ServiceInfo.ServiceExportAttribute, ServiceInfo.ExternalProxyIdField, out id);
-            if (!succ)
-            {
-                id = Fnv1a32.HashToRange(namedTypeSymbol.GetDefaultFullName(), ServiceConst.AutoProxyIdStart, ServiceConst.AutoProxyIdEnd);
-            }
-
-            return true;
-        }
-
-        public static bool IsAppointProxyId(INamedTypeSymbol namedTypeSymbol)
-        {
-            if (!namedTypeSymbol.IsDefineAttrValue(ServiceInfo.ServiceExportAttribute))
-            {
-                return false;
-            }
-            var attr = namedTypeSymbol.GetAttributes()
-                .Where(a => a.AttributeClass.ToDisplayString() == ServiceExportAttribute)
-                .FirstOrDefault();
-            if (attr == null)
-            {
-                return false;
-            }
-            if (attr.ConstructorArguments.Length != 0)
+            var succ = ServiceClassSymbol.TryGetSymbolAttrValue<int>(ServiceInfo.ExternalProxyIdAttribute, ServiceInfo.ExternalProxyIdField, out id);
+            if (succ)
             {
                 return true;
             }
-            return false;
+            var autoStartId = ServiceConst.AutoProxyIdStart;
+            var autoEndId = ServiceConst.AutoProxyIdEnd;
+            id = Fnv1a32.HashToRange(ServiceClassSymbol.GetDefaultFullName(), autoStartId, autoEndId);
+            return true;
+        }
+
+        public bool IsAppointExternalProxyId()
+        {
+            if (!this.IsExternalService())
+            {
+                return false;
+            }
+            return ServiceClassSymbol.GetAttributes()
+                .Any(a => a.AttributeClass.ToDisplayString() == ExternalProxyIdAttribute);
+        }
+
+        public static bool TryGetSubExternalProxyIdFromClass(INamedTypeSymbol typeSymbol, out int id)
+        {
+            id = 0;
+            if (typeSymbol == null)
+            {
+                return false;
+            }
+
+            var field = typeSymbol.GetMembers("SubExternalProxyId")
+                .OfType<IFieldSymbol>()
+                .FirstOrDefault(f =>
+                    f.IsConst &&
+                    f.Type.SpecialType == SpecialType.System_Int32 &&
+                    f.DeclaredAccessibility == Accessibility.Public);
+
+            if (!(field?.ConstantValue is int value))
+            {
+                return false;
+            }
+            id = value;
+            return true;
+
         }
 
         /// <summary>

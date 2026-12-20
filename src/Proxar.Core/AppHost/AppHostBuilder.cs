@@ -44,7 +44,7 @@ public partial class AppHostBuilder : Singleton<AppHostBuilder>
     private IIdGenerator<int> serviceGroupIdGenerator = new Int32IdGenerator();
     private List<Action<IServiceGroup>> defaultServiceGroupConfigureActions = new List<Action<IServiceGroup>>();
     private Action mainThreadAction { get; set; } = StartHelper.MainThreadLoop;
-    private string[] commandLineArgs = [];
+    private string[] commandLineArgs = ["--WorkerId=1"];
     private Action? appOptionsBuildAction;
     private bool alreadyBuild = false;
 

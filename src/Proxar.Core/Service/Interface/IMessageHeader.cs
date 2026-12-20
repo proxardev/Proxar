@@ -29,7 +29,7 @@ namespace Proxar.ServiceCore.Interfaces;
 /// <item>编解码 <see cref="WriteTo"/> / <see cref="ReadFrom"/></item>
 /// </list>
 /// </summary>
-public interface IMessageHeader : IDisposable, IPoolable2
+public interface IMessageHeader : IDisposable, IPoolable
 {
     /// <summary>
     /// 最大槽位数

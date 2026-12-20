@@ -35,7 +35,7 @@ internal class ServiceWorkerThread
 #endif
 
 
-    private int index = -1;
+    internal int Index { get; } = -1;
 
     private ServiceBase? Service = null;
     public readonly int DispatchMode = 1;
@@ -47,7 +47,7 @@ internal class ServiceWorkerThread
     private int singleHandleCnt = 0;
     private Func<ServiceBase?> ServiceDispatcher;
 
-    private ThreadStateRecord threadStateRecord => WorkerSignal.ThreadStateRecords[index];
+    private ThreadStateRecord threadStateRecord => WorkerSignal.ThreadStateRecords[Index];
 
     // [FIX-A] 每个 worker 自己的门铃 + 睡觉登记标志（生产者定向唤醒用）
     internal readonly AutoResetEvent ParkGate = new(false);
@@ -66,7 +66,7 @@ internal class ServiceWorkerThread
 
     public ServiceWorkerThread(int idx, int factor, int dispatchCount)
     {
-        this.index = idx;
+        this.Index = idx;
         this.ServiceDispatcher = this.DispatchWhereContinue;
         this.InitFactor = factor;
         this.Factor = factor;

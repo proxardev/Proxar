@@ -121,6 +121,9 @@ public abstract class AbstractServiceMessage : IServiceMessage
     {
     }
 
+    /// <summary>
+    /// 归还消息头到对象池并清空引用，供消息回池前重置状态；派生类重写时需调用基类。
+    /// </summary>
     protected virtual void ResetForPool()
     {
         var header = this.header;
@@ -186,7 +189,7 @@ public abstract class AbstractServiceMessage : IServiceMessage
     public abstract MessagePackReader GetMessagePackReader();
 
 
-    protected T DeserializeArgs<T>(ref MessagePackReader reader, MessagePackSerializerOptions options)
+    private T DeserializeArgs<T>(ref MessagePackReader reader, MessagePackSerializerOptions options)
     {
         var result = options.Resolver.GetFormatterWithVerify<T>().Deserialize(ref reader, options);
         return result;
@@ -255,7 +258,7 @@ public abstract class AbstractServiceMessage : IServiceMessage
         return MessagePackSerializer.Deserialize<(T1, T2, T3, T4, T5, T6, T7, T8, T9)>(ref reader);
     }
 
-    public virtual T DeserializeArgsNew<T>(MessagePackReader reader)
+    private T DeserializeArgsNew<T>(MessagePackReader reader)
     {
         var options = MessagePackSerializerOptions.Standard;
         var formatter = options.Resolver.GetFormatterWithVerify<T>();
@@ -286,6 +289,10 @@ public abstract class AbstractServiceMessage : IServiceMessage
     {
     }
 
+    /// <summary>
+    /// 获取消息头
+    /// </summary>
+    /// <returns>消息头。</returns>
     public IMessageHeader GetHeader()
     {
         if (this.header == null)

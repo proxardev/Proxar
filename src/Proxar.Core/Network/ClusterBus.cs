@@ -97,7 +97,7 @@ internal partial class ClusterBus : ServiceBase, IKnownService
         }
         catch (Exception e)
         {
-            Service.TryResponseException(message.GetFromServiceId(), message.GetSeq(), message, e);
+            Service.TryResponseException(message.GetFromServiceId(), message.GetSeq(), e);
             throw;
         }
     }

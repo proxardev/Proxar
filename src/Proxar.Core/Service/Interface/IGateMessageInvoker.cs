@@ -60,16 +60,16 @@ public interface IGateMessageInvoker
     void SetTargetServiceMapping(long targetId, long type, long serviceId);
 
     /// <summary>
-    /// Removes the target service mapping.
+    /// 移除指定目标标识的全部服务映射。
     /// </summary>
-    /// <param name="targetId">The target identifier.</param>
+    /// <param name="targetId">目标标识。</param>
     void RemoveTargetServiceMapping(long targetId);
 
     /// <summary>
-    /// Removes the target service mapping.
+    /// 移除指定目标标识下某个代理类型的服务映射。
     /// </summary>
-    /// <param name="targetId">The target identifier.</param>
-    /// <param name="proxyId">The proxy identifier.</param>
+    /// <param name="targetId">目标标识。</param>
+    /// <param name="proxyId">代理类型标识。</param>
     void RemoveTargetServiceMapping(long targetId, long proxyId);
 
     /// <summary>
@@ -79,8 +79,25 @@ public interface IGateMessageInvoker
     /// <param name="data">接收到的原始字节数据。</param>
     void ReceiveChannelData(IChannel channel, byte[] data);
 
+    /// <summary>
+    /// 按通道 ID 接收客户端数据并路由到内部服务。
+    /// </summary>
+    /// <param name="channelId">通道唯一标识。</param>
+    /// <param name="data">接收到的原始字节数据。</param>
     void ReceiveData(long channelId, byte[] data);
+
+    /// <summary>
+    /// 按通道对象接收客户端数据并路由到内部服务。
+    /// </summary>
+    /// <param name="channel">数据来源的客户端通道。</param>
+    /// <param name="payloadBuffer">接收到的消息负载。</param>
     void ReceiveData(IChannel channel, IPayloadBuffer payloadBuffer);
+
+    /// <summary>
+    /// 按通道 ID 接收客户端数据并路由到内部服务。
+    /// </summary>
+    /// <param name="channelId">通道唯一标识。</param>
+    /// <param name="payloadBuffer">接收到的消息负载。</param>
     void ReceiveData(long channelId, IPayloadBuffer payloadBuffer);
 
     /// <summary>

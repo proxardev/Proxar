@@ -149,7 +149,7 @@ public abstract class TestClassBase<TService, TServiceProxy>
         var task = new TaskCompletionSource<bool>();
         serviceBootstrapper.RegisterBootFunc(async createServiceId =>
         {
-            var cur = IntergrationTestResultActorSingleton.Current;
+            var cur = IntegrationTestResultActorSingleton.Current;
             cur.Id = id;
             cur.TargetServiceId = createServiceId;
 
@@ -157,7 +157,7 @@ public abstract class TestClassBase<TService, TServiceProxy>
             {
                 SetFinishTest(createServiceId, id, ex, info);
             };
-            IntergrationTestResultActorSingleton.Current
+            IntegrationTestResultActorSingleton.Current
             .TestResultAction = resultAction;
 
             GlobalTestResultSingleton.Instance.AddAction(resultAction);

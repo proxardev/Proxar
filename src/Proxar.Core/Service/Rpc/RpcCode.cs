@@ -17,13 +17,43 @@
 
 namespace Proxar.ServiceCore.Rpc;
 
+/// <summary>
+/// RPC 调用结果码。
+/// </summary>
 public enum RpcCode
 {
+    /// <summary>
+    /// 调用成功。
+    /// </summary>
     Success = 0,
+
+    /// <summary>
+    /// 通用失败。
+    /// </summary>
     CommonFail,
+
+    /// <summary>
+    /// 本地服务未找到。
+    /// </summary>
     LocalServiceNotFound,
+
+    /// <summary>
+    /// 服务未找到。
+    /// </summary>
     ServiceNotFound,
+
+    /// <summary>
+    /// 协议号未找到。
+    /// </summary>
     NotFoundProto,
+
+    /// <summary>
+    /// 工作节点未找到。
+    /// </summary>
     WorkerNodeNotFound,
+
+    /// <summary>
+    /// 调用超时。
+    /// </summary>
     Timeout,
 }

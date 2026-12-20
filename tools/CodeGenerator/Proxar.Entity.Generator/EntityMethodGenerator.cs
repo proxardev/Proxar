@@ -20,7 +20,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using System.Text;
 
-namespace ZFSourceGenerator
+namespace Proxar.CodeGenerator
 {
     [Generator(LanguageNames.CSharp)]
     public class EntityMethodGenerator : IIncrementalGenerator

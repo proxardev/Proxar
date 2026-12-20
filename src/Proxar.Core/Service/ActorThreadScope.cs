@@ -41,7 +41,7 @@ internal static class ActorThreadScope
         {
             if (expireAt == 0)
             {
-                expireAt = FrameTimeHelper.GetSeconds();
+                expireAt = FrameTimeHelper.GetSeconds() + CacheLiveTime;
             }
             return expireAt;
         }

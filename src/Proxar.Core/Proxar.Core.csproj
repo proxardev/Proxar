@@ -4,11 +4,10 @@
     <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-	  <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
 	<PropertyGroup>
-		<Version>0.0.2</Version>
+		<Version>0.0.3</Version>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<Description>
 			轻量、高性能的 .NET Actor 服务框架核心包。方法即协议，调用即通讯：编译时生成强类型代理，调用方法即完成 RPC，无需手写 Message 类和 Handler，让远程调用像本地方法一样简单。
@@ -22,7 +21,6 @@
 	</ItemGroup>
 	<PropertyGroup>
 		<TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeAbstractionsInPackage</TargetsForTfmSpecificBuildOutput>
-		<NoWarn>$(NoWarn);1573;1591;1574</NoWarn>
 	</PropertyGroup>
 
 	<Target Name="IncludeAbstractionsInPackage">
@@ -42,7 +40,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.8" />
     <PackageReference Include="Microsoft.Extensions.ObjectPool" Version="10.0.13" />
     <PackageReference Include="Microsoft.NETCore.Jit" Version="1.0.12" />
-    <PackageReference Include="Proxar.Analyzers.Tools" Version="0.0.1" />
+    <PackageReference Include="Proxar.Analyzers.Tools" Version="0.0.3" />
 	  <!--
 	  -->
     <PackageReference Include="Proxar.HashedWheelTimer" Version="1.0.3" />

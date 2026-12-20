@@ -21,7 +21,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using System.Text;
 
-namespace ZFSourceGenerator
+namespace Proxar.CodeGenerator
 {
     // 生成call和send函数
     // 产物拆分：
@@ -87,7 +87,7 @@ namespace ZFSourceGenerator
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
             var setMsgArgsStatement = MakeMessageSetArgsStatement(argsList);
             var body = $@"
-        var msg = UniversaltServiceMessage{genericTypeStatement}.Pool.Get();
+        var msg = UniversalServiceMessage{genericTypeStatement}.Pool.Get();
         msg.SetHeadData({fromServiceId}, serviceId, {msgSeq}, proto, header);
         {setMsgArgsStatement}
 {this.MakeCheckSerializeStatement(argsTemplateList, checkSerialize)};
@@ -166,6 +166,9 @@ namespace ZFSourceGenerator
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
 
             var func = $@"
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> Call{genericTypeStatement}(
             ServiceBase fromService, long serviceId, int proto,{realArgsStatement} IMessageHeader header = null)
         {{
@@ -178,6 +181,9 @@ namespace ZFSourceGenerator
             return ts;
         }}
 
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> Call{genericTypeStatement}(
             long serviceId, int proto, {realArgsStatement} IMessageHeader header = null)
         {{
@@ -190,6 +196,9 @@ namespace ZFSourceGenerator
             return ts;
         }}
 
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> Call{genericTypeStatement}(
             long serviceId, int proto, {realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header = null)
         {{
@@ -202,6 +211,9 @@ namespace ZFSourceGenerator
             return ts;
         }}
 
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> Call{genericTypeStatement}(
             long serviceId, int proto, {realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header = null)
         {{
@@ -214,6 +226,9 @@ namespace ZFSourceGenerator
             return ts;
         }}
 
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> CallRaw{genericTypeStatement}(
             long serviceId, int proto, {realArgsStatement} IMessageHeader header = null)
         {{
@@ -226,6 +241,9 @@ namespace ZFSourceGenerator
             return ts;
         }}
 
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> CallQueue0{genericTypeStatement}(
             long serviceId, int proto, {realArgsStatement} IMessageHeader header = null)
         {{
@@ -238,6 +256,9 @@ namespace ZFSourceGenerator
             return ts;
         }}
 
+        /// <summary>
+        /// 
+        /// </summary>
         public ZFTask<{resultType}> CallQueue0Raw{genericTypeStatement}(
             long serviceId, int proto, {realArgsStatement} IMessageHeader header = null)
         {{
@@ -260,10 +281,25 @@ namespace ZFSourceGenerator
             var genericTypeStatement = Helper.MakeGenericStatement(argsTemplateList);
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
             return $@"
+    /// <summary>
+    /// 
+    /// </summary>
     void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header = null);
+    /// <summary>
+    /// 
+    /// </summary>
     void Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header = null);
+    /// <summary>
+    /// 
+    /// </summary>
     void SendRaw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null);
+    /// <summary>
+    /// 
+    /// </summary>
     void SendQueue0{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null);
+    /// <summary>
+    /// 
+    /// </summary>
     void SendQueue0Raw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header = null);
 ";
         }
@@ -284,18 +320,33 @@ namespace ZFSourceGenerator
             var realArgsStatement = Helper.MakeRealArgsStatement(argsTemplateList, argsList);
             var func = $@"
 
+    /// <summary>
+    /// 
+    /// </summary>
     void ISecretService.Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, IMessageHeader header)
         => Service.Send({ForwardArgs(argsList, "serviceId, proto")}, messageInvoker, header);
 
+    /// <summary>
+    /// 
+    /// </summary>
     void ISecretService.Send{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageInvoker messageInvoker, long ProxyId, IMessageHeader header)
         => Service.Send({ForwardArgs(argsList, "serviceId, proto")}, messageInvoker, ProxyId, header);
 
+    /// <summary>
+    /// 
+    /// </summary>
     void ISecretService.SendRaw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header)
         => Service.SendRaw({ForwardArgs(argsList, "serviceId, proto")}, header);
 
+    /// <summary>
+    /// 
+    /// </summary>
     void ISecretService.SendQueue0{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header)
         => Service.SendQueue0({ForwardArgs(argsList, "serviceId, proto")}, header);
 
+    /// <summary>
+    /// 
+    /// </summary>
     void ISecretService.SendQueue0Raw{genericTypeStatement}(long serviceId, int proto,{realArgsStatement} IMessageHeader header)
         => Service.SendQueue0Raw({ForwardArgs(argsList, "serviceId, proto")}, header);
 ";

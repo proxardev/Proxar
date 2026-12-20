@@ -28,9 +28,9 @@ namespace MemoryLeakTests
         }
 
         [Theory]
-        [InlineData(nameof(TestMemoryServiceProxy.GlobalTimer_CreateAndDestory_NotLeak), 1000)]
-        [InlineData(nameof(TestMemoryServiceProxy.EntityTimer_CreateAndDestory_NotLeak), 1000)]
-        [InlineData(nameof(TestMemoryServiceProxy.Service_CreateAndDestory_NotLeak), 10000)]
+        [InlineData(nameof(TestMemoryServiceProxy.GlobalTimer_CreateAndDestroy_NotLeak), 1000)]
+        [InlineData(nameof(TestMemoryServiceProxy.EntityTimer_CreateAndDestroy_NotLeak), 1000)]
+        [InlineData(nameof(TestMemoryServiceProxy.Service_CreateAndDestroy_NotLeak), 10000)]
         [InlineData(nameof(TestMemoryServiceProxy.Service_CallMethod_NotLeak), 10000)]
         internal async Task CallTargetProtoMethod(string methodName, int args = int.MinValue, int args2 = int.MinValue,
             int args3 = int.MinValue,

@@ -152,7 +152,7 @@ public abstract partial class ServiceBase
         {
             return;
         }
-        Service.TryResponseException(this.curMsgSourceServiceId, this.curMsgSeq, this.curMessage!, exception);
+        Service.TryResponseException(this.curMsgSourceServiceId, this.curMsgSeq, exception);
     }
 
 #pragma warning disable P0004 // 服务方法保留协议约束
@@ -211,7 +211,7 @@ public abstract partial class ServiceBase
         var msg = this.curMessage as Message_ServiceStartUp;
         // 初始化服务
         this.InitService();
-        this.SetServiceStatueRunning();
+        this.SetRunningServiceStatus();
         msg!.Execute(this.serviceId).Coroutine();
     }
 
@@ -229,7 +229,7 @@ public abstract partial class ServiceBase
     private void ExecuteServiceClose2(Action<int> reply)
     {
         this.CloseService2();
-        reply((int)ServiceStatue.Close);
+        reply((int)ServiceStatus.Close);
     }
 
     [ServiceMethod(ProtoBase.EchoConfirm)]
@@ -241,6 +241,10 @@ public abstract partial class ServiceBase
 #pragma warning restore P0004 // 服务方法保留协议约束
 #pragma warning restore P0005 // 服务方法保留协议约束
 
+    /// <summary>
+    /// 获取当前消息头中的目标 ID；没有当前消息或消息头时返回 0。
+    /// </summary>
+    /// <returns>目标 ID。</returns>
     protected long GetCurrentTargetId()
     {
         var header = this.curMessage?.GetHeader();
@@ -282,12 +286,12 @@ public abstract partial class ServiceBase
 
     private async ZFTask CloseService(Action<int> reply)
     {
-        if (this.IsServiceStatue(ServiceStatue.WaitClose))
+        if (this.IsServiceStatus(ServiceStatus.WaitClose))
         {
-            reply((int)ServiceStatue.WaitClose);
+            reply((int)ServiceStatus.WaitClose);
             return;
         }
-        this.SetServiceStatueWaitClose();
+        this.SetWaitCloseServiceStatus();
         await this.OnCloseService();
 
         var proxy = Service.GetServiceProxy<ServiceBaseProxy>(this.GetServiceId());
@@ -308,7 +312,7 @@ public abstract partial class ServiceBase
     {
         // 让本线程继续读取多一次消息。将会读取到空消息，解除对本服务的继续消费
         this.willConsumeCount++;
-        this.SetServiceStatueClose();
+        this.SetCloseServiceStatus();
         ServiceManager.Instance.RemoveService(this.GetServiceId());
         this.ClearService();
     }

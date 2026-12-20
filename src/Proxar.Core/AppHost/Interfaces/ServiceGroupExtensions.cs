@@ -21,14 +21,17 @@ using Proxar.ServiceCore;
 
 namespace Proxar.AppHost.ServiceGroup.Extensions;
 
+/// <summary>
+/// 服务组扩展方法。
+/// </summary>
 public static class ServiceGroupExtensions
 {
-
     /// <summary>
-    /// 在当前服务组上下文中执行指定操作，确保操作执行期间 <see cref="ActorThreadScope"/> 中的服务组引用正确。
-    /// 操作完成后自动恢复原有的服务组上下文，即使发生异常也会恢复。
+    /// 在当前服务组上下文中执行指定操作，完成后恢复原有上下文，异常时也会恢复。
     /// </summary>
+    /// <param name="self">当前服务组实例。</param>
     /// <param name="action">要执行的操作。</param>
+    /// <returns>当前服务组实例。</returns>
     public static IServiceGroup ServiceGroupExecute(this IServiceGroup self, Action action)
     {
         var group = ActorThreadScope.ServiceGroup;

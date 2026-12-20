@@ -1,11 +1,15 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Proxar.ServiceCore;
 using System;
-using System.Linq;
+using System.Collections.Generic;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Analyzer.Test
 {
+
+
     public abstract class AnalyzerAttributeIdUnitTests : AnalyzerUnitTestBase
     {
         protected abstract DiagnosticDescriptor RuleRangeError { get; }
@@ -14,53 +18,50 @@ namespace Analyzer.Test
 
         protected abstract int MinId { get; }
         protected abstract int MaxId { get; }
+        protected abstract IEnumerable<int> InvalidIds { get; }
         protected abstract int AutoIdStart { get; }
         protected abstract int AutoIdEnd { get; }
 
         protected abstract Action<CustomTest> ExtInitAction { get; }
+        protected abstract string InheritInterface { get; }
 
-        [TestMethod]
-        public async Task Service_UseNotAllowId_Error()
+
+        private string MakeInheritInfo()
         {
-            var range = Enumerable.Range(AutoIdStart, Math.Min(100, AutoIdEnd - AutoIdStart + 1));
-            foreach (var i in range)
+            if (string.IsNullOrEmpty(InheritInterface))
             {
-
-                var test = $@"
-using Proxar.Abstractions.Service.Interfaces;
-using Proxar.ServiceCore;
-using Proxar.Abstractions.Service;
-
-[|[{AttributeName}({i})]
-class TestService:IService
-{{
-}}|]
-
-";
-                await VerifyAnalyzerAsync(test, RuleRangeError, ExtInitAction);
+                return $"{typeof(ServiceBase).FullName}";
             }
+            return $"{typeof(ServiceBase).FullName}, " + InheritInterface;
         }
+
         [TestMethod]
         public async Task Service_UseInvalidId_Error()
         {
-
-            var range = Enumerable.Range(MinId - 10, 10)
-                .Concat(Enumerable.Range(MaxId + 1, 10));
-            foreach (var i in range)
-            {
-                var test = $@"
+            var code = new StringBuilder();
+            code.AppendLine(@"
 using Proxar.Abstractions.Service.Interfaces;
 using Proxar.ServiceCore;
 using Proxar.Abstractions.Service;
+using Proxar.ServiceCore.Interfaces;
 
+#pragma warning disable P1003
+#pragma warning disable P1011
+");
+            foreach (var i in InvalidIds)
+            {
+                var mark = i.ToString().Replace("-", "_");
+                var test = $@"
 [|[{AttributeName}({i})]
-class TestService:IService
+internal partial class TestService_{mark}:{MakeInheritInfo()}
 {{
 }}|]
 
+
 ";
-                await VerifyAnalyzerAsync(test, RuleRangeError, ExtInitAction);
+                code.AppendLine(test);
             }
+            await VerifyAnalyzerAsync(code.ToString(), RuleRangeError, ExtInitAction);
         }
 
         [TestMethod]
@@ -69,16 +70,17 @@ class TestService:IService
             var test = $@"
 using Proxar.Abstractions.Service.Interfaces;
 using Proxar.ServiceCore;
+using Proxar.ServiceCore.Interfaces;
 using Proxar.Abstractions.Service;
 
-[|[|[{AttributeName}(1)]
-class TestService:IService
+[|[|[{AttributeName}(266)]
+internal partial class TestService:{MakeInheritInfo()}
 {{
 }}|]|]
 
 
-[|[|[{AttributeName}(1)]
-class TestService2:IService
+[|[|[{AttributeName}(266)]
+internal partial class TestService2:{MakeInheritInfo()}
 {{
 }}|]|]
 ";
@@ -93,20 +95,19 @@ class TestService2:IService
             var test = $@"
 using Proxar.Abstractions.Service.Interfaces;
 using Proxar.ServiceCore;
+using Proxar.ServiceCore.Interfaces;
 using Proxar.Abstractions.Service;
 
 namespace Test1
 {{
-    [{AttributeName}]
-    class TestService:IService
+    internal partial class TestService:{MakeInheritInfo()}
     {{
     }}
 }}
 
 namespace Test2
 {{
-    [{AttributeName}]
-    class TestService:IService
+    internal partial class TestService:{MakeInheritInfo()}
     {{
     }}
 }}

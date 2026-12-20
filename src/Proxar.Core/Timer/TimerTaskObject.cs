@@ -22,7 +22,7 @@ using Proxar.Utilities;
 
 namespace Proxar.Timer;
 
-internal class TimerTaskObject : TimerTaskObjectBase, IResettable, IPoolable2
+internal class TimerTaskObject : TimerTaskObjectBase, IResettable, IPoolable
 {
     protected Action? action;
 
@@ -50,7 +50,7 @@ internal class TimerTaskObject : TimerTaskObjectBase, IResettable, IPoolable2
         return this;
     }
 
-    protected override void Run2()
+    protected override void RunCore()
     {
         var action = this.action;
         var onBeforeInvoke = this.onBeforeInvoke;

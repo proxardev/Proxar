@@ -59,14 +59,14 @@ class TestService:IService
         }
 
         [TestMethod]
-        public async Task ServiceMethod_AppointNowAllowProto_Error()
+        public async Task ServiceMethod_AppointInvalidProto_Error()
         {
             var test = @"
 using Proxar.Abstractions.Service.Interfaces;
 using Proxar.ServiceCore;
 using Proxar.Abstractions.Service;
 
-class TestService:IService
+public partial class TestService:ServiceBase
 {
     [|[ServiceMethod(2000)]
     private void TestMethod1(long serviceId)

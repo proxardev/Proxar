@@ -18,6 +18,20 @@
 
 namespace Proxar.ServiceCore.CustomException;
 
+/// <summary>
+/// 绑定同步上下文失败时抛出，通常是对象未在服务同步上下文中创建。
+/// </summary>
 public class BindSynchronizationContextFailException : Exception
 {
+    private string? objName;
+
+    /// <summary>
+    /// 使用绑定失败的对象名初始化异常。
+    /// </summary>
+    /// <param name="objName">绑定失败的对象名。</param>
+    public BindSynchronizationContextFailException(string? objName)
+        : base($"Failed to bind synchronization context for '{objName}': no service synchronization context on current thread.")
+    {
+        this.objName = objName;
+    }
 }

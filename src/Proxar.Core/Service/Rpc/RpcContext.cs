@@ -15,14 +15,25 @@
  * limitations under the License.
  */
 
-
-using Proxar.ServiceCore.CustomException;
-using Proxar.Tasks;
+using Proxar.CustomAttribute;
+using System.ComponentModel;
 
 namespace Proxar.ServiceCore.Rpc;
 
+/// <summary>
+/// 
+/// </summary>
+[ExcludeFromDoc]
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static class RpcContext
 {
+    /// <summary>
+    /// Sets the specified service name.
+    /// </summary>
+    /// <param name="serviceName">Name of the service.</param>
+    /// <param name="methodName">Name of the method.</param>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void Set(string serviceName, string methodName)
     {
         ActorThreadScope.RpcServiceName = serviceName;

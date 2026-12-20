@@ -217,9 +217,7 @@ namespace Analyzer
             {
                 return;
             }
-            bool isExternalService = serviceInfo.ServiceClassSymbol.GetAttributes().Any(attr =>
-                    attr.AttributeClass?.ToDisplayString() == ServiceInfo.ServiceExportAttribute);
-            if (!isExternalService)
+            if (!serviceInfo.IsExternalService())
             {
                 return;
             }
@@ -240,7 +238,7 @@ namespace Analyzer
                 var diagnostic = Diagnostic.Create(
                     Rules.ErrorRule_1001,
                     serviceInfo.ClassDeclarationSyntax.GetLocation(),
-                    ServiceInfo.ServiceExportAttribute,
+                    ServiceInfo.IExternalServiceFullName,
                     ServiceInfo.ModuleExternalProxyPreIdField,
                     ServiceInfo.ModuleExternalProxyPreIdField,
                     ServiceInfo.ModuleExternalProxyPreIdField,
@@ -266,13 +264,8 @@ namespace Analyzer
         {
             var compilation = serviceInfo.SemanticModel.Compilation;
 
-            // 获取 ServiceExportAttribute 的类型符号
-            var externalProxyAttributeType = compilation.GetTypeByMetadataName(ServiceInfo.ServiceExportAttribute);
-            if (externalProxyAttributeType == null) return;
-
-            // 收集所有带 [ServiceExport] 的类及其 ExportId
-            var externalClasses = new List<(INamedTypeSymbol ClassSymbol, long ExportId)>();
-            GatherExternalProxyClasses(compilation.GlobalNamespace, externalProxyAttributeType, externalClasses);
+            var results = new List<(INamedTypeSymbol ClassSymbol, long ExportId)>();
+            GatherClassesMakeId(compilation.GlobalNamespace, results, ServiceInfo.TryGetSubExternalProxyIdFromClass);
 
             // 从分析器配置中读取模块前缀 ID
             var options = context.Options.AnalyzerConfigOptionsProvider;
@@ -281,7 +274,7 @@ namespace Analyzer
 
             // 检查最终 ID 是否重复 (最终ID = moduleId * 10000 + exportId)
             var usedIds = new Dictionary<long, INamedTypeSymbol>();
-            foreach (var (classSymbol, proxyId) in externalClasses)
+            foreach (var (classSymbol, proxyId) in results)
             {
 
                 if (usedIds.TryGetValue(proxyId, out var existingClass))
@@ -290,17 +283,21 @@ namespace Analyzer
                     var diagnostic = Diagnostic.Create(
                         Rules.ErrorRule_1003,
                         classSymbol.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
-                        ServiceInfo.ServiceExportAttribute,
+                        ServiceInfo.IExternalServiceFullName,
                         proxyId,
-                        existingClass.ToDisplayString());
+                        existingClass.ToDisplayString(),
+                        ServiceInfo.ExternalProxyIdAttribute
+                        );
                     context.ReportDiagnostic(diagnostic);
 
                     var diagnostic2 = Diagnostic.Create(
                         Rules.ErrorRule_1003,
                         existingClass.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
-                        ServiceInfo.ServiceExportAttribute,
+                        ServiceInfo.IExternalServiceFullName,
                         proxyId,
-                        classSymbol.ToDisplayString());
+                        classSymbol.ToDisplayString(),
+                        ServiceInfo.ExternalProxyIdAttribute
+                        );
                     context.ReportDiagnostic(diagnostic2);
                 }
                 else
@@ -312,11 +309,16 @@ namespace Analyzer
 
         private void AnalyzeAppointNotAllowProxyId(SyntaxNodeAnalysisContext context, ServiceInfo serviceInfo)
         {
-            if (!ServiceInfo.IsAppointProxyId(serviceInfo.ServiceClassSymbol))
+            if (!serviceInfo.IsAppointExternalProxyId())
             {
                 return;
             }
-            var id = serviceInfo.GetOriginalProxyId();
+
+
+            if (!ServiceInfo.TryGetSubExternalProxyIdFromClass(serviceInfo.ServiceClassSymbol, out var id))
+            {
+                return;
+            }
             if (id >= ServiceConst.AppointProxyIdStart && id <= ServiceConst.AppointProxyIdEnd)
             {
                 return;
@@ -324,7 +326,7 @@ namespace Analyzer
             context.ReportDiagnostic(Diagnostic.Create(
                 Rules.ErrorRule_1004,
                 serviceInfo.ServiceClassSymbol.DeclaringSyntaxReferences.FirstOrDefault().GetSyntax().GetLocation(),
-                        ServiceInfo.ServiceExportAttribute,
+                        ServiceInfo.ExternalProxyIdAttribute,
                 ServiceConst.AppointProxyIdStart,
                 ServiceConst.AppointProxyIdEnd,
                 id
@@ -335,51 +337,28 @@ namespace Analyzer
         /// <summary>
         /// 递归遍历命名空间和类型树，收集所有标记了指定特性的非抽象类及其 Id。
         /// </summary>
-        private static void GatherClassesMakeId(
-            INamespaceOrTypeSymbol container,
-            INamedTypeSymbol exportAttrType,
-            List<(INamedTypeSymbol ClassSymbol, long Id)> result, Func<INamedTypeSymbol, (bool, int)> idGet)
+        private static void GatherClassesMakeId(INamespaceOrTypeSymbol container, List<(INamedTypeSymbol ClassSymbol, long Id)> result, TryGetServiceSpecialId tryGetId)
         {
             foreach (var member in container.GetMembers())
             {
                 if (member is INamespaceSymbol ns)
                 {
                     // 递归进入子命名空间
-                    GatherClassesMakeId(ns, exportAttrType, result, idGet);
+                    GatherClassesMakeId(ns, result, tryGetId);
                 }
                 else if (member is INamedTypeSymbol type)
                 {
-                    // 检查该类是否直接标记了目标特性
-                    var attr = type.GetAttributes().FirstOrDefault(a =>
-                        a.AttributeClass?.Equals(exportAttrType, SymbolEqualityComparer.Default) == true);
-                    var (succ, id) = idGet.Invoke(type);
+                    var succ = tryGetId.Invoke(type, out var id);
                     if (succ)
                     {
                         result.Add((type, id));
                     }
 
                     // 递归处理嵌套类型
-                    GatherClassesMakeId(type, exportAttrType, result, idGet);
+                    GatherClassesMakeId(type, result, tryGetId);
                 }
             }
         }
-
-        private static void GatherExternalProxyClasses(
-            INamespaceOrTypeSymbol container,
-            INamedTypeSymbol attrType,
-            List<(INamedTypeSymbol ClassSymbol, long ProxyId)> results)
-        {
-            GatherClassesMakeId(container, attrType, results, t => { var succ = ServiceInfo.TryGetOriginalProxyId(t, out var id); return (succ, id); });
-        }
-
-        private static void GatherKnownServiceClasses(
-            INamespaceOrTypeSymbol container,
-            INamedTypeSymbol attrType,
-            List<(INamedTypeSymbol ClassSymbol, long ProxyId)> results)
-        {
-            GatherClassesMakeId(container, attrType, results, t => { var succ = ServiceInfo.TryGetKnownServiceSequenceIdFromClass(t, out var id); return (succ, id); });
-        }
-
 
         private void AnalyzeKnownService(SyntaxNodeAnalysisContext context)
         {
@@ -407,12 +386,8 @@ namespace Analyzer
         private void AnalyzeKnownServiceSequenceIdRepeat(SyntaxNodeAnalysisContext context, ServiceInfo serviceInfo)
         {
             var compilation = serviceInfo.SemanticModel.Compilation;
-
-            var type = compilation.GetTypeByMetadataName(ServiceInfo.KnownServiceAttribute);
-            if (type == null) return;
-
             var results = new List<(INamedTypeSymbol ClassSymbol, long Id)>();
-            GatherKnownServiceClasses(compilation.GlobalNamespace, type, results);
+            GatherClassesMakeId(compilation.GlobalNamespace, results, ServiceInfo.TryGetKnownServiceSequenceIdFromClass);
 
             var usedIds = new Dictionary<long, INamedTypeSymbol>();
             foreach (var (classSymbol, id) in results)

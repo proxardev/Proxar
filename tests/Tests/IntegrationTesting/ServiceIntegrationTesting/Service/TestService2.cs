@@ -32,7 +32,7 @@ internal partial class TestService2 : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask<string> IterActorSingletonIdGenerattor_CheckThreadSafe(int count, int delayMSTime)
+    private async ZFTask<string> IterActorSingletonIdGenerator_CheckThreadSafe(int count, int delayMSTime)
     {
         try
         {

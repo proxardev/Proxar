@@ -17,12 +17,18 @@
 
 
 using Proxar.Core;
+using Proxar.CustomAttribute;
 using Proxar.ServiceCore.Interfaces;
+using System.ComponentModel;
 
 namespace Proxar.ServiceCore;
 
-// TODO 限制外部使用
 
+/// <summary>
+/// 外部不应使用
+/// </summary>
+[ExcludeFromDoc]
+[EditorBrowsable(EditorBrowsableState.Never)]
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Proxar.RestrictedAccess", "P1021:禁止引用被 [RestrictedAccess] 标记的入口", Justification = "<挂起>")]
 public partial class SecretService : Singleton<SecretService>, ISecretService
 {

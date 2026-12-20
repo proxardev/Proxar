@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+
 namespace Proxar.IdGenerator.SnowflakeId.Interfaces;
 
 /// <summary>

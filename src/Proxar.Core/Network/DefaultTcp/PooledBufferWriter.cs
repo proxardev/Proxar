@@ -20,25 +20,49 @@ using System.Buffers;
 
 namespace Proxar.Network;
 
+
+/// <summary>
+/// 使用池化内存的字节写入器，用完需释放。
+/// </summary>
 public sealed class PooledBufferWriter : IBufferWriter<byte>, IDisposable
 {
     private IMemoryOwner<byte>? _owner;
     private Memory<byte> _memory;
     private int _written;
 
+    /// <summary>
+    /// 已写入的字节数。
+    /// </summary>
     public int WrittenCount => _written;
 
+    /// <summary>
+    /// 当前缓冲区容量。
+    /// </summary>
     public int Capacity => _memory.Length;
 
+    /// <summary>
+    /// 已写入部分的内存。
+    /// </summary>
     public Memory<byte> WrittenMemory => _memory.Slice(0, _written);
 
+    /// <summary>
+    /// 已写入部分的只读 Span。
+    /// </summary>
     public ReadOnlySpan<byte> WrittenSpan => _memory.Span.Slice(0, _written);
 
 
+    /// <summary>
+    /// 使用默认容量 256 与共享内存池初始化。
+    /// </summary>
     public PooledBufferWriter() : this(256, MemoryPool<byte>.Shared)
     {
     }
 
+    /// <summary>
+    /// 使用指定初始容量初始化。
+    /// </summary>
+    /// <param name="initialCapacity">初始容量，必须大于 0。</param>
+    /// <param name="pool">内存池；为 null 时使用 <c>MemoryPool&lt;byte&gt;.Shared</c>。</param>
     public PooledBufferWriter(int initialCapacity, MemoryPool<byte>? pool = null)
     {
         if (initialCapacity <= 0)
@@ -109,6 +133,9 @@ public sealed class PooledBufferWriter : IBufferWriter<byte>, IDisposable
         return newSize > MaxPooledSize ? required : newSize;
     }
 
+    /// <summary>
+    /// 释放池化内存并重置状态。
+    /// </summary>
     public void Dispose()
     {
         var owner = _owner;

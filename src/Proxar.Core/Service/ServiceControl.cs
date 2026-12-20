@@ -17,6 +17,7 @@
 
 
 using MessagePack;
+using Proxar.CustomAttribute;
 using Proxar.ServiceCore.CustomException;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
@@ -24,6 +25,7 @@ using Proxar.ServiceCore.Rpc;
 using Proxar.ServiceSynchronizationContext;
 using Proxar.Tasks;
 using Proxar.Utilities;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Proxar.ServiceCore;
@@ -207,17 +209,17 @@ public static partial class Service
         return (serviceId, mesSeq, proto, header);
     }
 
-    internal static void TryResponseException(long serviceId, long rpcId, IServiceMessage serviceMessage, Exception e)
+    internal static void TryResponseException(long serviceId, long rpcId, Exception e)
     {
         if (e is ProxarServiceRpcException ex)
         {
-            TryResponseException(serviceId, rpcId, serviceMessage, ex.Code, ex.Message);
+            TryResponseException(serviceId, rpcId, ex.Code, ex.Message);
             return;
         }
-        TryResponseException(serviceId, rpcId, serviceMessage, RpcCode.CommonFail, e.Message);
+        TryResponseException(serviceId, rpcId, RpcCode.CommonFail, e.Message);
     }
 
-    internal static void TryResponseException(long serviceId, long rpcId, IServiceMessage serviceMessage, RpcCode code, string msg)
+    internal static void TryResponseException(long serviceId, long rpcId, RpcCode code, string msg)
     {
         if (rpcId == 0)
         {
@@ -234,6 +236,16 @@ public static partial class Service
     }
 
 
+    /// <summary>
+    /// 获取消息调用器；传入 null 时返回默认的 <see cref="Service.MessageInvoker"/>。
+    /// </summary>
+    /// <remarks>
+    /// 框架使用，外部不要使用。
+    /// </remarks>
+    /// <param name="messageInvoker">自定义消息调用器。</param>
+    /// <returns>传入的调用器或默认调用器。</returns>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static IMessageInvoker GetMessageInvokerOrDefault(IMessageInvoker messageInvoker)
     {
         if (messageInvoker != null)
@@ -243,6 +255,16 @@ public static partial class Service
         return Service.MessageInvoker;
     }
 
+    /// <summary>
+    /// 获取外部代理消息调用器；传入 null 时返回 <see cref="ExternalProxyConfig.MessageInvoker"/>。
+    /// </summary>
+    /// <remarks>
+    /// 框架使用，外部不要使用。
+    /// </remarks>
+    /// <param name="messageInvoker">自定义消息调用器。</param>
+    /// <returns>传入的调用器或外部代理默认调用器。</returns>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static IMessageInvoker GetExternalMessageInvokerOrDefault(IMessageInvoker messageInvoker)
     {
         if (messageInvoker != null)

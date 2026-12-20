@@ -20,10 +20,20 @@ using Proxar.ServiceCore.Rpc;
 
 namespace Proxar.ServiceCore.CustomException;
 
+/// <summary>
+/// RPC 异常基类。
+/// </summary>
 public abstract class ProxarServiceRpcException : Exception
 {
+    /// <summary>
+    /// 异常对应的 RPC 结果码。
+    /// </summary>
     public abstract RpcCode Code { get; }
 
+    /// <summary>
+    /// 使用异常消息初始化。
+    /// </summary>
+    /// <param name="message">异常消息。</param>
     public ProxarServiceRpcException(string message) : base(message)
     {
 

@@ -49,6 +49,10 @@ public class ServiceMessageForNet : AbstractServiceMessage, INetMessage
         this.readOnlySequence = new ReadOnlySequence<byte>(this.bytes);
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ServiceMessageForNet"/> class.
+    /// </summary>
+    /// <param name="payloadBuffer">The payload buffer.</param>
     public ServiceMessageForNet(IPayloadBuffer payloadBuffer)
     {
         this.payloadBuffer = payloadBuffer;
@@ -114,7 +118,7 @@ public class ServiceMessageForNet : AbstractServiceMessage, INetMessage
         var service = ServiceManager.Instance.GetService(toServiceId);
         if (service == null)
         {
-            Service.TryResponseException(this.GetFromServiceId(), this.GetSeq(), this, RpcCode.ServiceNotFound, $"not found target service({toServiceId})");
+            Service.TryResponseException(this.GetFromServiceId(), this.GetSeq(), RpcCode.ServiceNotFound, $"not found target service({toServiceId})");
             this.CheckReturnOrDispose();
             return;
         }
@@ -139,6 +143,9 @@ public class ServiceMessageForNet : AbstractServiceMessage, INetMessage
         readOffset += (int)consumed;
     }
 
+    /// <summary>
+    /// </summary>
+    /// <inheritdoc />
     public override void Dispose()
     {
         if (this.payloadBuffer != null)

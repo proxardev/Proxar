@@ -21,7 +21,6 @@ using Proxar.ServiceCore.Interfaces;
 using Proxar.Tasks;
 
 namespace Proxar.AppHost.Interfaces;
-
 /// <summary>
 /// 定义服务组，管理一组共享相同通信基础设施的服务实例。
 /// 每个服务组拥有独立的内部通信、网关转发和外部代理所需的各类消息调用器，
@@ -56,6 +55,9 @@ public interface IServiceGroup
     /// </summary>
     IMessageInvoker ExternalProxyInvoker { get; set; }
 
+    /// <summary>
+    /// 获取或设置组内创建服务时使用的服务 ID 生成器。
+    /// </summary>
     IIdGenerator<long> ServiceIdGenerator { get; set; }
 
     /// <summary>

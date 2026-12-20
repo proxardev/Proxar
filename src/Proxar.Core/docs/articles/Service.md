@@ -150,15 +150,15 @@ var chatId = Service.ResolveUniqueServiceId<ChatService>(3);
 	await proxy.ExecuteServiceClose();
 	```
 
-关闭是**优雅关闭**，流程为：服务进入 <xref:Proxar.ServiceCore.ServiceStatue.WaitClose> 状态 → 触发可重写的 <xref:Proxar.ServiceCore.ServiceBase.OnCloseService> 钩子（异步）→ 等待队列中已有消息全部执行完毕 → 清空残余消息 → 进入 <xref:Proxar.ServiceCore.ServiceStatue.Close> 状态并从服务表移除。要点：
+关闭是**优雅关闭**，流程为：服务进入 <xref:Proxar.ServiceCore.ServiceStatus.WaitClose> 状态 → 触发可重写的 <xref:Proxar.ServiceCore.ServiceBase.OnCloseService> 钩子（异步）→ 等待队列中已有消息全部执行完毕 → 清空残余消息 → 进入 <xref:Proxar.ServiceCore.ServiceStatus.Close> 状态并从服务表移除。要点：
 
 * <xref:Proxar.ServiceCore.ServiceBase.OnCloseService> 是资源回收的标准出口，派生类重写它做落盘、注销等操作；它在该服务的消息循环中执行，可安全访问服务自身状态。
-* <xref:Proxar.ServiceCore.ServiceStatue.WaitClose> 期间新消息仍会被接收但排在关闭流程之后，最终会被清空；`Call-Response` 的调用方会收到服务已关闭的错误。
+* <xref:Proxar.ServiceCore.ServiceStatus.WaitClose> 期间新消息仍会被接收但排在关闭流程之后，最终会被清空；`Call-Response` 的调用方会收到服务已关闭的错误。
 * 关闭是异步过程，发起 `CloseService` 不等于服务已消失。
 
 ### 服务状态
 
-服务状态由 <xref:Proxar.ServiceCore.ServiceStatue> 表达：`None`（未启动）、`Running`（运行中）、`WaitClose`（等待关闭）、`Close`（已关闭）。通过 <xref:Proxar.ServiceCore.ServiceBase.GetServiceStatue> 或 <xref:Proxar.ServiceCore.ServiceBase.IsServiceStatue(Proxar.ServiceCore.ServiceStatue)> 查询。
+服务状态由 <xref:Proxar.ServiceCore.ServiceStatus> 表达：`None`（未启动）、`Running`（运行中）、`WaitClose`（等待关闭）、`Close`（已关闭）。通过 <xref:Proxar.ServiceCore.ServiceBase.GetServiceStatus> 或 <xref:Proxar.ServiceCore.ServiceBase.IsServiceStatus(Proxar.ServiceCore.ServiceStatus)> 查询。
 
 ## 其他常用能力
 ---

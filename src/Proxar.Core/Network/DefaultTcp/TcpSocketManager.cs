@@ -22,12 +22,21 @@ using Proxar.Tasks;
 namespace Proxar.Network;
 
 
+/// <summary>
+/// 管理集群内部通信与客户端接入的 TCP 监听。
+/// </summary>
 public class TcpSocketManager : Singleton<TcpSocketManager>
 {
     internal TcpServerListener InternalNetworkTcpServiceManager { get; private set; } = null!;
     internal TcpServerListener ExternalNetworkdTcpServiceManager { get; private set; } = null!;
 
 
+    /// <summary>
+    /// 启动内部网络 TCP 监听，用于服务间通信；连接建立后自动绑定内部通道事件。
+    /// </summary>
+    /// <param name="ip">监听 IP。</param>
+    /// <param name="port">监听端口。</param>
+    /// <returns>启动任务。</returns>
     public async ZFTask InitializeInternalNetworkSocketService(string ip, int port)
     {
         InternalNetworkTcpServiceManager = new TcpServerListener();
@@ -40,6 +49,13 @@ public class TcpSocketManager : Singleton<TcpSocketManager>
         TcpChannelHelper.BindInternalChannelEvents(channel);
     }
 
+    /// <summary>
+    /// 启动外部网络 TCP 监听，用于客户端接入；连接事件的绑定由传入回调决定。
+    /// </summary>
+    /// <param name="ip">监听 IP。</param>
+    /// <param name="port">监听端口。</param>
+    /// <param name="onChannelConnectedCallback">连接建立时的回调，可为 null。</param>
+    /// <returns>启动任务。</returns>
     public async ZFTask InitializeExternalNetworkSocketService(string ip, int port, OnChannelConnectedCallback? onChannelConnectedCallback)
     {
         ExternalNetworkdTcpServiceManager = new TcpServerListener();

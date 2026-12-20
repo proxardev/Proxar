@@ -35,12 +35,16 @@ public abstract class BaseObject : IDisposable
         BindSynchronizationContext();
     }
 
+    /// <summary>
+    /// 让对象绑定当前上下文
+    /// </summary>
+    /// <exception cref="BindSynchronizationContextFailException"></exception>
     protected void BindSynchronizationContext()
     {
         synchronizationContext = GetCurrentSynchronizationContext();
         if (synchronizationContext == null)
         {
-            throw new BindSynchronizationContextFailException();
+            throw new BindSynchronizationContextFailException(this.GetType()?.FullName);
         }
     }
 

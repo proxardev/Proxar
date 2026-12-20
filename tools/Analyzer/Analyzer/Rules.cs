@@ -86,7 +86,7 @@ namespace Analyzer
         public static readonly DiagnosticDescriptor ErrorRule_1001 = new DiagnosticDescriptor(
             "P1001",
             "项目未定义外部代理ID前缀",
-            "项目标记使用 [{0}]，但未在 .csproj 中配置 {1} 属性。请添加 <{2}>值</{3}> 并确保值大于 0。同时声明 <CompilerVisibleProperty Include=\"{4}\" /> 以使分析器可见。",
+            "服务类继承 [{0}]，但未在 .csproj 中配置 {1} 属性。请添加 <{2}>值</{3}> 并确保值大于 0。同时声明 <CompilerVisibleProperty Include=\"{4}\" /> 以使分析器可见。",
             "Usage",
             DiagnosticSeverity.Error,
             isEnabledByDefault: true
@@ -103,8 +103,8 @@ namespace Analyzer
 
         public static readonly DiagnosticDescriptor ErrorRule_1003 = new DiagnosticDescriptor(
             "P1003",
-            "外部代理ID值重复",
-            "使用 [{0}] 特性，配置值不应重复，配置Id为{1}，相同Id类为：{2}",
+            "外部代理Id值重复",
+            "继承 [{0}]，代理Id值不应重复，配置Id为{1}，相同Id类为：{2}. 若为自动生成id，可使用 [{3} 额外指定其他id值.",
             "Usage",
             DiagnosticSeverity.Error,
             isEnabledByDefault: true

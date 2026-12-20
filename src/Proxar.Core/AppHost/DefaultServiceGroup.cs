@@ -32,7 +32,7 @@ namespace Proxar.AppHost;
 /// <see cref="IServiceGroup"/> 的默认实现，封装了一个服务组所需的全部消息调用器和启动回调。
 /// 每个服务组拥有独立的内部通信、网关转发和外部代理调用器，用于在单进程内模拟多个逻辑隔离的服务集群。
 /// </summary>
-public class DefaultServiceGroup : IServiceGroup
+public sealed class DefaultServiceGroup : IServiceGroup
 {
     /// <inheritdoc/>
     public int GroupId { get; }
@@ -64,6 +64,7 @@ public class DefaultServiceGroup : IServiceGroup
     /// <inheritdoc/>
     public string Flag { get; set; } = string.Empty;
 
+    /// <inheritdoc/>
     [AllowNull]
     public IIdGenerator<long> ServiceIdGenerator { get; set; }
 

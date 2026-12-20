@@ -6,17 +6,23 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
   </PropertyGroup>
+	<PropertyGroup>
+		<PreserveCompilationContext>true</PreserveCompilationContext>
+		<GenerateDependencyFile>true</GenerateDependencyFile>
+	</PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing" Version="1.1.4" />
     <PackageReference Include="Microsoft.CodeAnalysis" Version="5.9.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="10.0.15" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.4.0" />
     <PackageReference Include="MSTest.TestFramework" Version="4.4.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Proxar.Abstractions\Proxar.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\src\Proxar.Core\Proxar.Core.csproj" />
     <ProjectReference Include="..\..\..\tools\Analyzer\Analyzer\Proxar.Analyzers.csproj" />
   </ItemGroup>
 

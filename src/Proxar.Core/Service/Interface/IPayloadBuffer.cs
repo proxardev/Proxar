@@ -20,8 +20,18 @@ using System.Buffers;
 
 namespace Proxar.ServiceCore.Interfaces;
 
+/// <summary>
+/// 消息负载的只读字节缓冲，用完后需释放。
+/// </summary>
 public interface IPayloadBuffer : IDisposable
 {
+    /// <summary>
+    /// 单段形式的负载字节。
+    /// </summary>
     ReadOnlyMemory<byte> Memory { get; }
+
+    /// <summary>
+    /// 序列形式的负载字节，可含多段。
+    /// </summary>
     ReadOnlySequence<byte> MemorySequence { get; }
 }

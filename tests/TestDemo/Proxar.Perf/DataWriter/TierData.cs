@@ -15,16 +15,18 @@
  * limitations under the License.
  */
 
-using Proxar.IdGenerator.Interfaces;
-using Proxar.IdGenerator.SnowflakeId;
 
-namespace Proxar.ServiceCore;
+namespace Proxar.Perf;
 
-
-public static partial class Service
+public struct TierData
 {
-    internal static IIdGenerator<long> GenerateServiceIdGenerator(long workerId)
-    {
-        return new SnowflakeIdGenerator(workerId, ServiceConfig.SnowflakeInfo);
-    }
+    public int Tier;
+    public int Run;
+    public int ActorCount;
+    public int Fanout;
+    public long Calls;
+    public long Messages;
+    public long ElapsedNs;
+    public GcDiff gcDiff;
+    public long Failures;
 }

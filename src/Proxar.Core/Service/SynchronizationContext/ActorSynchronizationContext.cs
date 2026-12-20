@@ -141,7 +141,7 @@ public sealed class ActorSynchronizationContext : AbstractSynchronizationContext
     /// 将一个待处理的 <see cref="ITask"/> 注册到此上下文中，以便在服务关闭时统一取消。
     /// </summary>
     /// <param name="task">要注册的任务。</param>
-    internal void RegisterPenddingZFTask(ITask task)
+    internal void RegisterPendingZFTask(ITask task)
     {
         pendingZFTask.Add(task);
     }
@@ -150,7 +150,7 @@ public sealed class ActorSynchronizationContext : AbstractSynchronizationContext
     /// 从此上下文中注销一个已完成的 <see cref="ITask"/>。
     /// </summary>
     /// <param name="task">要注销的任务。</param>
-    internal void UnRegisterPenddingZFTask(ITask task)
+    internal void UnRegisterPendingZFTask(ITask task)
     {
         pendingZFTask.Remove(task);
     }

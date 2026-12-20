@@ -161,7 +161,7 @@ public partial class TestServiceRpcException : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask Rpc_TargetExceuteTimeout_Throw(int isThrow)
+    private async ZFTask Rpc_TargetExecuteTimeout_Throw(int isThrow)
     {
         await TryCloseNotExistService();
         var code = RpcCode.Timeout;
@@ -176,7 +176,7 @@ public partial class TestServiceRpcException : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask Rpc_TargetMulExceuteTimeout_Throw(int isThrow)
+    private async ZFTask Rpc_TargetMulExecuteTimeout_Throw(int isThrow)
     {
         await TryCloseNotExistService();
         var code = RpcCode.Timeout;
@@ -202,7 +202,7 @@ public partial class TestServiceRpcException : ServiceBase
 
 
     [ServiceMethod]
-    private async ZFTask Rpc_TargetExceuteException_Throw(int isThrow)
+    private async ZFTask Rpc_TargetExecuteException_Throw(int isThrow)
     {
         var task = Service.GetServiceProxy<TestServiceRpcException_ReceiveProxy>(this.targetServiceId).ExecuteThrow();
         await this.HandleResult(task, isThrow, RpcCode.CommonFail);

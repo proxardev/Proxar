@@ -16,8 +16,10 @@
  */
 
 
+using Proxar.CustomAttribute;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
+using System.ComponentModel;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 
@@ -105,7 +107,15 @@ public static partial class Service
         service!.PushMessage(msg);
     }
 
-    // TODO 限制外部使用
+    /// <summary>
+    /// 向指定服务发送 RPC 回调结果，供生成代码调用，外部不要使用。
+    /// </summary>
+    /// <typeparam name="T">结果类型。</typeparam>
+    /// <param name="serviceId">接收回调的服务 ID。</param>
+    /// <param name="rpcId">对应的 RPC 调用 ID。</param>
+    /// <param name="result">回调结果。</param>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void Response<T>(long serviceId, long rpcId, T result)
     {
         var header = MessageHeader.Rent().Set(HeaderSlot.Seq, rpcId);

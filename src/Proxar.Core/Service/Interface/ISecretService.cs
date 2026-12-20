@@ -21,6 +21,9 @@ using System.ComponentModel;
 
 namespace Proxar.ServiceCore.Interfaces;
 
+/// <summary>
+/// 
+/// </summary>
 [ExcludeFromDoc]
 [EditorBrowsable(EditorBrowsableState.Never)]
 [RestrictedAccess]
@@ -38,7 +41,7 @@ public partial interface ISecretService
 
 
     /// <summary>
-    /// 用于指示 RPC 调用返回类型的标记结构体。作为 <see cref="Service.Result{TRet}"/> 的返回类型，用于发起可等待的远程调用。
+    /// 用于指示 RPC 调用返回类型的标记结构体。作为 <see cref="Result{TRet}"/> 的返回类型，用于发起可等待的远程调用。
     /// </summary>
     /// <typeparam name="TRet">期望的调用返回类型。</typeparam>
     /// <remarks>

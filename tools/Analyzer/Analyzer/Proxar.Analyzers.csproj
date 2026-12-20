@@ -14,14 +14,6 @@
 	<PropertyGroup>
 		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
 	</PropertyGroup>
-
-	<PropertyGroup>
-		<Description>
-		</Description>
-		<Version>0.0.11</Version>
-		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-		<PackageLicenseFile>LICENSE</PackageLicenseFile>
-	</PropertyGroup>
 	<ItemGroup>
 		<None Include="../../../LICENSE" Pack="true" PackagePath="" />
 	</ItemGroup>

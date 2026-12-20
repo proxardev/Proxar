@@ -17,18 +17,27 @@
 
 
 using Proxar.ServiceCore.CustomException;
+using Proxar.ServiceCore.Rpc;
 using Proxar.Tasks;
+namespace Proxar.ServiceCore;
 
-namespace Proxar.ServiceCore.Rpc;
 
-public static class RpcHelper
+
+public static partial class ZFTaskExtensions
 {
+
     /// <summary>
-    /// 结果转为RpcResult，不抛异常。
+    /// 等待任务并把结果转为 <see cref="RpcResult{T}"/>，不抛异常。
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="self">The self.</param>
-    /// <returns></returns>
+    /// <remarks>
+    /// 只捕获任务内部的异常；调用发起阶段同步抛出的异常仍需自行 try-catch。
+    /// 使用返回值时，应先判断 <see cref="RpcResult{T}.Code"/> 是否有异常。
+    /// </remarks>
+    /// <remarks>
+    /// </remarks>
+    /// <typeparam name="T">任务返回值类型。</typeparam>
+    /// <param name="self">要等待的任务。</param>
+    /// <returns><see cref="RpcResult{T}"/></returns>
     public static async ZFTask<RpcResult<T>> AsRpcResult<T>(this ZFTask<T> self)
     {
         try

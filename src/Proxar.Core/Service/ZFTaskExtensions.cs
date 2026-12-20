@@ -16,8 +16,10 @@
  */
 
 
+using Proxar.CustomAttribute;
 using Proxar.ServiceCore.Message;
 using Proxar.Tasks;
+using System.ComponentModel;
 namespace Proxar.ServiceCore;
 
 
@@ -25,7 +27,7 @@ namespace Proxar.ServiceCore;
 /// <summary>
 /// 提供 <see cref="ZFTask"/> 的扩展方法。
 /// </summary>
-public static class ZFTaskExtensions
+public static partial class ZFTaskExtensions
 {
     /// <summary>
     /// 自动将 <see cref="ZFTask{T}"/> 的结果或异常以 RPC 回调形式发送给指定服务。
@@ -44,6 +46,8 @@ public static class ZFTaskExtensions
     /// </remarks>
     /// <exception cref="Exception">当 <paramref name="task"/> 失败时，原始异常会在此方法中重新抛出。</exception>
 
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static async ZFTask AutoResponse<T>(this ZFTask<T> task, long serviceId, long msgIdx)
     {
         try
@@ -55,9 +59,7 @@ public static class ZFTaskExtensions
         }
         catch (Exception exception)
         {
-            var header = MessageHeader.Rent();
-            header.Set(Interfaces.HeaderSlot.Seq, msgIdx);
-            Service.Send(serviceId, ProtoBase.RpcCallbackError, exception.Message, header: header);
+            Service.TryResponseException(serviceId, msgIdx, exception);
             throw;
         }
     }

@@ -17,17 +17,26 @@
 
 
 using Proxar.Core.Extensions;
+using Proxar.CustomAttribute;
 using Proxar.Logging;
 using Proxar.Network.Interfaces;
 using Proxar.ServiceCore.Interfaces;
 using Proxar.ServiceCore.Message;
 using System.Buffers;
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Proxar.ServiceCore.GateWay;
 
 
-public partial class GateWayService : ServiceBase, IKnownService
+/// <summary>
+/// 
+/// </summary>
+/// <seealso cref="Proxar.ServiceCore.ServiceBase" />
+/// <seealso cref="Proxar.ServiceCore.Interfaces.IKnownService" />
+[ExcludeFromDoc]
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed partial class GateWayService : ServiceBase, IKnownService
 {
     private static bool OpenDebug = false;
 
@@ -140,6 +149,13 @@ public partial class GateWayService : ServiceBase, IKnownService
         return mapping.GetMapping(proxyId);
     }
 
+    /// <summary>
+    /// Called when [RPC call back].
+    /// </summary>
+    /// <param name="callbackRpcId">The callback RPC identifier.</param>
+    /// <param name="serviceMessage">The service message.</param>
+    [ExcludeFromDoc]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     protected override void OnRpcCallBack(long callbackRpcId, IServiceMessage serviceMessage)
     {
         var succ = this.rpcConvertTable.TryGetValue(callbackRpcId, out var result);
@@ -183,6 +199,11 @@ public partial class GateWayService : ServiceBase, IKnownService
 
     }
 
+    /// <summary>
+    /// Called when [RPC call back error].
+    /// </summary>
+    /// <param name="msgSeq">The MSG seq.</param>
+    /// <param name="serviceMessage">The service message.</param>
     protected override void OnRpcCallBackError(long msgSeq, IServiceMessage serviceMessage)
     {
         DebugLog($"OnRpcCallBackError");

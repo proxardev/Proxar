@@ -25,7 +25,6 @@ internal class Program
     public static void Main(string[] args)
     {
         AppHostBuilder.Instance
-            .SetCommandLineArgs(args)
             .ConfigureDefaultServiceGroup(hostCluster =>
             {
                 hostCluster.AddServiceGroupStartAction(async serviceId =>

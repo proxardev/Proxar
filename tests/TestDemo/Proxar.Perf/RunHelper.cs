@@ -16,20 +16,22 @@
  */
 
 
-using Proxar.ActorSingletonCore;
+using System.Diagnostics;
 
-namespace TestShared;
+namespace Proxar.Perf;
 
-internal class IntergrationTestResultActorSingleton :
-    ActorSingleton<IntergrationTestResultActorSingleton>
+public static partial class RunHelper
 {
-    internal Action<Exception?, string> TestResultAction { get; set; } = null!;
-    internal bool FailAfterExecGlobalResultAction { get; set; } = true;
+    public static bool DetailCallData = false;
 
-    internal long TargetServiceId { get; set; }
-    internal long Id { get; set; }
-
-    public override void Dispose()
+    public static long ElapsedNanoseconds(long startTimestamp, long endTimestamp)
     {
+        long delta = endTimestamp - startTimestamp;
+        return (long)Math.Round((double)delta * 1_000_000_000.0 / Stopwatch.Frequency);
+    }
+
+    public static long TimestampDeltaToNanoseconds(long timestampDelta)
+    {
+        return (long)Math.Round((double)timestampDelta * 1_000_000_000.0 / Stopwatch.Frequency);
     }
 }

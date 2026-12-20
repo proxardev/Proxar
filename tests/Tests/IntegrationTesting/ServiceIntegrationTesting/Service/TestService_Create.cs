@@ -32,7 +32,7 @@ public partial class TestService_Create : ServiceBase
     private Dictionary<int, bool> waitSendCallBackData = new Dictionary<int, bool>();
 
     [ServiceMethod]
-    private async ZFTask CreateAndDestoryService_Succ(int count)
+    private async ZFTask CreateAndDestroyService_Succ(int count)
     {
         var serviceIdList = RangeHelper.Range(count)
             .Select(
@@ -54,9 +54,9 @@ public partial class TestService_Create : ServiceBase
             )
             .ToList();
 
-        TestLogHelper.TestDebugLog($"CreateAndDestory wait {count} {callTaskList.Count}");
+        TestLogHelper.TestDebugLog($"CreateAndDestroy wait {count} {callTaskList.Count}");
         var callResList = await ZFTaskHelper.WhenAll(callTaskList);
-        TestLogHelper.TestDebugLog($"CreateAndDestory wait succ {count}");
+        TestLogHelper.TestDebugLog($"CreateAndDestroy wait succ {count}");
         callResList.Count.Should().Be(count);
         callResList.ToHashSet().Count.Should().Be(1);
 
@@ -71,9 +71,9 @@ public partial class TestService_Create : ServiceBase
             )
             .ToList();
 
-        TestLogHelper.TestDebugLog($"CreateAndDestory start delay {count}");
+        TestLogHelper.TestDebugLog($"CreateAndDestroy start delay {count}");
         await TimerHelper.Delay(1000);
-        TestLogHelper.TestDebugLog($"CreateAndDestory wait delay succ {count}");
+        TestLogHelper.TestDebugLog($"CreateAndDestroy wait delay succ {count}");
 
         for (; ; )
         {

@@ -18,23 +18,32 @@
 
 
 using Proxar.Core;
+using Proxar.CustomAttribute;
 using Proxar.Logging;
 using Proxar.ServiceCore.Interfaces;
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Text.Json;
 
 namespace Proxar.ServiceCore;
 
 /// <summary>
-/// 知名服务序列号解析器。框架和业务各自维护独立的配置文件，
+/// 知名服务序列号解析器。知名服务框架和业务各自维护独立的配置文件，
 /// 启动时一次性加载到字典中
 /// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+[ExcludeFromDoc]
 public class ServiceSequenceResolver : Singleton<ServiceSequenceResolver>
 {
     private readonly ConcurrentDictionary<string, int> _serviceSequences = new();
     private readonly ConcurrentDictionary<int, string> sequences2Services = new();
 
-
+    /// <summary>
+    /// Registers the specified sequence identifier.
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <param name="sequenceId">The sequence identifier.</param>
+    /// <exception cref="Exception"></exception>
     public void Register<T>(int sequenceId) where T : ServiceBase, IKnownService
     {
         var name = typeof(T).FullName!;
@@ -50,6 +59,9 @@ public class ServiceSequenceResolver : Singleton<ServiceSequenceResolver>
         sequences2Services[sequenceId] = name;
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ServiceSequenceResolver"/> class.
+    /// </summary>
     public ServiceSequenceResolver()
     {
         // 加载框架内置配置

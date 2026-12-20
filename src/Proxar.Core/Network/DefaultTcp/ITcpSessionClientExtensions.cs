@@ -22,10 +22,18 @@ using TouchSocket.Sockets;
 
 namespace Proxar.Network;
 
+/// <summary>
+/// 提供 TCP 客户端、会话与通道之间的绑定和获取扩展方法。
+/// </summary>
 public static class ITcpSessionClientExtensions
 {
     private static readonly DependencyProperty<IChannel> ChannelProperty = new DependencyProperty<IChannel>(nameof(ChannelProperty), null!);
 
+    /// <summary>
+    /// 获取该客户端绑定的通道。
+    /// </summary>
+    /// <param name="client">TCP 客户端。</param>
+    /// <returns>绑定的通道。</returns>
     public static IChannel GetChannel(this ITcpClient client)
     {
         return client.GetValue(ChannelProperty);
@@ -36,11 +44,22 @@ public static class ITcpSessionClientExtensions
         client.SetValue(ChannelProperty, value);
     }
 
+    /// <summary>
+    /// 获取该会话绑定的通道。
+    /// </summary>
+    /// <param name="client">TCP 会话。</param>
+    /// <returns>绑定的通道。</returns>
     public static IChannel GetChannel(this ITcpSession client)
     {
         return client.GetValue(ChannelProperty);
     }
 
+    /// <summary>
+    /// 获取该会话绑定的通道并转换为指定类型。
+    /// </summary>
+    /// <typeparam name="T">通道类型。</typeparam>
+    /// <param name="client">TCP 会话。</param>
+    /// <returns>指定类型的通道。</returns>
     public static T GetChannel<T>(this ITcpSession client)
         where T : class, IChannel
     {

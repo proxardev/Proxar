@@ -22,6 +22,7 @@ using Proxar.Logging;
 using Proxar.ServiceCore;
 using Proxar.ServiceCore.GateWay;
 using Proxar.Tasks;
+using Proxar.Timer;
 using Proxar.Utilities;
 
 namespace Proxar.AppHost;
@@ -67,7 +68,7 @@ internal static class StartHelper
             };
         }
 
-        ZFTask.NextFrameHander = Service.NextFrame;
+        ZFTask.NextFrameHandler = Service.NextFrame;
 
         ProxarHost.Instance.GameInit();
     }
@@ -99,13 +100,43 @@ internal static class StartHelper
         mainThreadLoop.Invoke();
     }
 
+    internal static volatile bool ExitMainLoop = false;
 
     internal static void MainThreadLoop()
     {
         while (true)
         {
-            Thread.Sleep(1);
+            Thread.Sleep(100);
+            if (ExitMainLoop)
+            {
+                ProxarLogger.Info($"exit main loop");
+                break;
+            }
         }
 
+        ExitHandle();
+
+    }
+
+    private static void ExitHandle()
+    {
+        ProxarLogger.Info($"start exit worker thread");
+        foreach (var serviceWorkerThread in ServiceManager.Instance.ServiceWorkerThreads)
+        {
+            ProxarLogger.Info($"inform {serviceWorkerThread.Index} thread exit");
+            serviceWorkerThread.Cts.Cancel();
+            serviceWorkerThread.ParkGate.Set();
+        }
+        foreach (var serviceWorkerThread in ServiceManager.Instance.ServiceWorkerThreads)
+        {
+            ProxarLogger.Info($"join {serviceWorkerThread.Index} thread");
+            var succ = serviceWorkerThread.Thread.Join(5000);
+            ProxarLogger.Info($"join {serviceWorkerThread.Index} thread result {succ}");
+        }
+
+        ProxarLogger.Info($"stop timer");
+        TimerManager.Instance.HashedWheelTimer.Stop();
+
+        ProxarLogger.Info($"exit completed");
     }
 }

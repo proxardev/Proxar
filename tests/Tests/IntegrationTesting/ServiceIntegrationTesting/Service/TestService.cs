@@ -90,8 +90,8 @@ public partial class TestService : ServiceBase
         var resList = await Proxar.Tasks.ZFTaskHelper.WhenAll(taskList);
         resList.Should().NotBeNullOrEmpty();
         resList.Count.Should().Be(count);
-        var resSet = resList.ToHashSet();
-        resSet.Count.Should().Be(resList.Count);
+        var reset = resList.ToHashSet();
+        reset.Count.Should().Be(resList.Count);
 
         var first = resList[0];
         foreach (var item in resList.Skip(1))
@@ -303,8 +303,8 @@ public partial class TestService : ServiceBase
             .Select(
                 x =>
                 {
-                    return x.IterActorSingletonIdGenerattor_CheckThreadSafe(iterHandlerCnt, iterDelayMSTime);
-                    //return Service.Result<Exception>().Call(x, TestService2_Proto.Pro_1_IterNewActorSingletonIdGenerattorIdAndCheckThreadSafe, iterHandlerCnt, iterDelayMSTime);
+                    return x.IterActorSingletonIdGenerator_CheckThreadSafe(iterHandlerCnt, iterDelayMSTime);
+                    //return Service.Result<Exception>().Call(x, TestService2_Proto.Pro_1_IterNewActorSingletonIdGeneratorIdAndCheckThreadSafe, iterHandlerCnt, iterDelayMSTime);
                 }
             )
             .ToList();

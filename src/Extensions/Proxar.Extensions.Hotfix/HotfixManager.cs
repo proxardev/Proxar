@@ -23,18 +23,29 @@ using Proxar.Abstractions;
 using System.Reflection;
 
 namespace Proxar.Extensions.Hotfix;
-
+/// <summary>
+/// 管理热更新补丁的加载、回滚与版本。
+/// </summary>
 public class HotfixManager : IVersioned
 {
     private readonly Harmony _harmony;
     private int _currentVersion;
     private HotfixLoadContext? _currentLoadContext; // 保存当前加载上下文
 
+    /// <summary>
+    /// 当前已应用的补丁版本；未应用补丁时为 0。
+    /// </summary>
     public int Version => _currentVersion;
 
+    /// <summary>
+    /// 单例的延迟实例。
+    /// </summary>
     protected static readonly Lazy<HotfixManager> _lazyInstance =
         new Lazy<HotfixManager>(CreateInstance, true);
 
+    /// <summary>
+    /// 获取热更新管理器单例。
+    /// </summary>
     public static HotfixManager Instance => _lazyInstance.Value;
 
     private HotfixManager(string harmonyId = "com.proxar.hotfix")
@@ -48,6 +59,9 @@ public class HotfixManager : IVersioned
     /// <summary>
     /// 加载并应用热更新补丁程序集
     /// </summary>
+    /// <param name="file">补丁文件路径，不含 .dll 扩展名。</param>
+    /// <param name="errorMessage">失败原因；成功时为 null。</param>
+    /// <returns>是否应用成功。</returns>
     public bool LoadHotfixPatch(string file, out string? errorMessage)
     {
         errorMessage = null;

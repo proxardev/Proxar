@@ -15,16 +15,17 @@
  * limitations under the License.
  */
 
+
 #pragma warning disable CS1591
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using System.Text;
 
-namespace ZFSourceGenerator
+namespace Proxar.CodeGenerator
 {
     [Generator(LanguageNames.CSharp)]
-    public class UniversaltServiceMessageGenerator : IIncrementalGenerator
+    public class UniversalServiceMessageGenerator : IIncrementalGenerator
     {
 
         public string MakeDeserializeFunc(List<string> templateTypes, List<string> parameters)
@@ -93,7 +94,7 @@ namespace ZFSourceGenerator
         }
 
 
-        public string MakeUniversaltServiceMessageContent(
+        public string MakeUniversalServiceMessageContent(
             List<string> templateTypes,
             List<string> parameters,
             string fieldDeclaration,
@@ -180,10 +181,10 @@ namespace ZFSourceGenerator
             }
             deserializerFunc = MakeDeserializeFunc(templateTypes, parameters);
             var MessageClass = $@"
-internal class UniversaltServiceMessage{genericTypeStatement} : PayloadServiceMessage, IPoolable2, IResettable
+internal class UniversalServiceMessage{genericTypeStatement} : PayloadServiceMessage, IPoolable, IResettable
 {{
 
-    internal static readonly ObjectPool<UniversaltServiceMessage{genericTypeStatement}> Pool = PoolProvider.Instance.Create<UniversaltServiceMessage{genericTypeStatement}>();
+    internal static readonly ObjectPool<UniversalServiceMessage{genericTypeStatement}> Pool = PoolProvider.Instance.Create<UniversalServiceMessage{genericTypeStatement}>();
 
 {fieldDeclaration}
 
@@ -277,7 +278,7 @@ internal class UniversaltServiceMessage{genericTypeStatement} : PayloadServiceMe
 
                 var argsType = string.Join("", argsTypeList.Select(x => $", {x}"));
                 var args = string.Join(", ", argsList);
-                var funcStr = this.MakeUniversaltServiceMessageContent(fieldTemplateList, fieldList, fieldDeclaration,
+                var funcStr = this.MakeUniversalServiceMessageContent(fieldTemplateList, fieldList, fieldDeclaration,
                     argsTemplateList, argsList);
                 funcList.Add(funcStr);
             }
@@ -302,7 +303,7 @@ using Microsoft.Extensions.ObjectPool;
 ";
 
             context.RegisterPostInitializationOutput(ctx =>
-                ctx.AddSource($"UniversaltServiceMessage.g.cs",
+                ctx.AddSource($"UniversalServiceMessage.g.cs",
                 SourceText.From(msgCode, Encoding.UTF8)));
 
         }

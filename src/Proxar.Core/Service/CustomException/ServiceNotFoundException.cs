@@ -20,9 +20,19 @@ using Proxar.ServiceCore.Rpc;
 
 namespace Proxar.ServiceCore.CustomException;
 
+/// <summary>
+/// 服务未找到时抛出。
+/// </summary>
 public class ServiceNotFoundException : ProxarServiceRpcException
 {
+    /// <summary>
+    /// 使用异常消息初始化。
+    /// </summary>
+    /// <param name="message">异常消息。</param>
     public ServiceNotFoundException(string message) : base(message) { }
 
+    /// <summary>
+    /// 返回 <see cref="RpcCode.ServiceNotFound"/>。
+    /// </summary>
     public override RpcCode Code => RpcCode.ServiceNotFound;
 }

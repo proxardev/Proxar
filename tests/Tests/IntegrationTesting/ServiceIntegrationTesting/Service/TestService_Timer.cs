@@ -704,7 +704,7 @@ public partial class TestService_Timer : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask DestoryTimerEntity_TimerEndLifeTime(int timerCnt)
+    private async ZFTask DestroyTimerEntity_TimerEndLifeTime(int timerCnt)
     {
         var exec = false;
         var action = () =>
@@ -734,7 +734,7 @@ public partial class TestService_Timer : ServiceBase
     }
 
     [ServiceMethod]
-    private async ZFTask RecursionDestoryTimerEntity_TimerEndLifeTime(int recursionCnt, int timerCnt)
+    private async ZFTask RecursionDestroyTimerEntity_TimerEndLifeTime(int recursionCnt, int timerCnt)
     {
         var exec = false;
         var action = () =>

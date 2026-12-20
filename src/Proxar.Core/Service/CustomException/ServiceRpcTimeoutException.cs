@@ -20,15 +20,56 @@ using Proxar.ServiceCore.Rpc;
 
 namespace Proxar.ServiceCore.CustomException;
 
+/// <summary>
+/// RPC 调用超时时抛出。
+/// </summary>
 public class ServiceRpcTimeoutException : ProxarServiceRpcException
 {
+    /// <summary>
+    /// 发起调用的服务 ID。
+    /// </summary>
     public long ServiceId { get; }
+
+    /// <summary>
+    /// 超时的 RPC 调用 ID。
+    /// </summary>
     public long RpcId { get; }
+
+    /// <summary>
+    /// 目标服务 ID。
+    /// </summary>
     public long ToServiceId { get; }
+
+    /// <summary>
+    /// 目标服务名
+    /// </summary>
     public string? ToServiceName { get; }
+
+    /// <summary>
+    /// 目标方法名
+    /// </summary>
     public string? ToMethod { get; }
+
+    /// <summary>
+    /// 超时前已经过的秒数。
+    /// </summary>
     public long Elapsed { get; }
+
+    /// <summary>
+    /// 使用异常消息初始化。
+    /// </summary>
+    /// <param name="message">异常消息。</param>
     public ServiceRpcTimeoutException(string message) : base(message) { }
+
+    /// <summary>
+    /// 使用调用信息与经过秒数初始化异常。
+    /// </summary>
+    /// <param name="serviceId">发起调用的服务 ID。</param>
+    /// <param name="toServiceId">目标服务 ID。</param>
+    /// <param name="rpcId">RPC 调用 ID。</param>
+    /// <param name="serviceName">目标服务名。</param>
+    /// <param name="methodName">目标方法名。</param>
+    /// <param name="elapsed">超时前已经过的秒数。</param>
     public ServiceRpcTimeoutException(long serviceId, long toServiceId, long rpcId, string? serviceName, string? methodName, long elapsed) :
         base($"rpc from {serviceId} to {toServiceId}, rpcId {rpcId}, call {serviceName}-{methodName} timeout, after {elapsed} seconds")
     {
@@ -40,5 +81,8 @@ public class ServiceRpcTimeoutException : ProxarServiceRpcException
         this.Elapsed = elapsed;
     }
 
+    /// <summary>
+    /// 返回 <see cref="RpcCode.Timeout"/>。
+    /// </summary>
     public override RpcCode Code => RpcCode.Timeout;
 }

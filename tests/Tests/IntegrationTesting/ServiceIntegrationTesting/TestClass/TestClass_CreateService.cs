@@ -24,9 +24,9 @@ public class TestClass_CreateService : TestClassBase<TestService_Create, TestSer
 {
 
     [Theory]
-    [InlineData(nameof(TestService_CreateProxy.CreateAndDestoryService_Succ), 1)]
-    [InlineData(nameof(TestService_CreateProxy.CreateAndDestoryService_Succ), 100)]
-    [InlineData(nameof(TestService_CreateProxy.CreateAndDestoryService_Succ), 10000)]
+    [InlineData(nameof(TestService_CreateProxy.CreateAndDestroyService_Succ), 1)]
+    [InlineData(nameof(TestService_CreateProxy.CreateAndDestroyService_Succ), 100)]
+    [InlineData(nameof(TestService_CreateProxy.CreateAndDestroyService_Succ), 10000)]
 
     [InlineData(nameof(TestService_CreateProxy.ParallelCreateService_Succ), 10, 1000)]
     [InlineData(nameof(TestService_CreateProxy.ParallelCreateService_Succ), 10, 10000)]

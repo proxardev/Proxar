@@ -89,16 +89,19 @@ public class GateWay : IGateMessageInvoker
         gateWayServiceProxy.Value.RemoveTargetServiceProxyMapping(targetId, proxyId);
     }
 
+    /// <inheritdoc/>
     public void ReceiveData(long channelId, byte[] data)
     {
         gateWayServiceProxy.Value.Raw.ReceiveData1(channelId, data);
     }
 
+    /// <inheritdoc/>
     public void ReceiveData(IChannel channel, IPayloadBuffer payloadBuffer)
     {
         gateWayServiceProxy.Value.Raw.ReceiveChannelData2(channel, payloadBuffer);
     }
 
+    /// <inheritdoc/>
     public void ReceiveData(long channelId, IPayloadBuffer payloadBuffer)
     {
         gateWayServiceProxy.Value.Raw.ReceiveData2(channelId, payloadBuffer);

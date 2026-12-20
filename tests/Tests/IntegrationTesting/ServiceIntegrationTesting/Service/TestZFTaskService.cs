@@ -681,7 +681,7 @@ public partial class TestService_ZFTask : ServiceBase
     {
         var continueThrow = args != 0;
         var finallyExecuted = false;
-        var continueThrowed = false;
+        var thrown = false;
         int cnt = 0;
         async ZFTask TryCatch_AsyncThrow()
         {
@@ -698,7 +698,7 @@ public partial class TestService_ZFTask : ServiceBase
             {
                 if (continueThrow)
                 {
-                    continueThrowed = true;
+                    thrown = true;
                     throw;
                 }
             }
@@ -711,14 +711,14 @@ public partial class TestService_ZFTask : ServiceBase
         var task = TaskLoop<int>(5, loopAwaitFunc: TryCatch_AsyncThrow);
         task.IsCompleted.Should().BeFalse();
         finallyExecuted.Should().BeFalse();
-        continueThrowed.Should().BeFalse();
+        thrown.Should().BeFalse();
 
         await Service.NextFrame();
 
         task.IsCompleted.Should().BeTrue();
         finallyExecuted.Should().BeTrue();
-        continueThrowed.Should().Be(continueThrow);
-        task.IsFaulted.Should().Be(continueThrowed);
+        thrown.Should().Be(continueThrow);
+        task.IsFaulted.Should().Be(thrown);
 
         Exception? ex = null;
         try
@@ -749,7 +749,7 @@ public partial class TestService_ZFTask : ServiceBase
     {
         var continueThrow = args != 0;
         var finallyExecuted = false;
-        var continueThrowed = false;
+        var thrown = false;
 #pragma warning disable CS1998 // 异步方法缺少 "await" 运算符，将以同步方式运行
         async ZFTask TryCatch_SyncThrow()
         {
@@ -761,7 +761,7 @@ public partial class TestService_ZFTask : ServiceBase
             {
                 if (continueThrow)
                 {
-                    continueThrowed = true;
+                    thrown = true;
                     throw;
                 }
             }
@@ -774,9 +774,9 @@ public partial class TestService_ZFTask : ServiceBase
         int loop = 5;
         var task = TaskLoop<int>(loop, loopAwaitFunc: TryCatch_SyncThrow);
         task.IsCompleted.Should().BeTrue();
-        task.IsFaulted.Should().Be(continueThrowed);
+        task.IsFaulted.Should().Be(thrown);
         finallyExecuted.Should().BeTrue();
-        continueThrowed.Should().Be(continueThrow);
+        thrown.Should().Be(continueThrow);
 
         Exception? ex = null;
         try
@@ -807,7 +807,7 @@ public partial class TestService_ZFTask : ServiceBase
     {
         var continueThrow = args != 0;
         var finallyExecuted = false;
-        var continueThrowed = false;
+        var thrown = false;
 #pragma warning disable CS1998 // 异步方法缺少 "await" 运算符，将以同步方式运行
         async ZFTask<int> TryCatch_SyncThrow()
         {
@@ -819,7 +819,7 @@ public partial class TestService_ZFTask : ServiceBase
             {
                 if (continueThrow)
                 {
-                    continueThrowed = true;
+                    thrown = true;
                     throw;
                 }
                 return 42;
@@ -834,7 +834,7 @@ public partial class TestService_ZFTask : ServiceBase
         var task = GenericTaskLoop<int>(loop, loopAwaitFunc2: TryCatch_SyncThrow);
         task.IsCompleted.Should().BeFalse();
         finallyExecuted.Should().BeFalse();
-        continueThrowed.Should().BeFalse();
+        thrown.Should().BeFalse();
         for (int i = 0; i < loop * 2; i++)
         {
             await Service.NextFrame();
@@ -842,8 +842,8 @@ public partial class TestService_ZFTask : ServiceBase
 
         task.IsCompleted.Should().BeTrue();
         finallyExecuted.Should().BeTrue();
-        continueThrowed.Should().Be(continueThrow);
-        task.IsFaulted.Should().Be(continueThrowed);
+        thrown.Should().Be(continueThrow);
+        task.IsFaulted.Should().Be(thrown);
 
         var returnRet = 0;
         Exception? ex = null;
@@ -877,7 +877,7 @@ public partial class TestService_ZFTask : ServiceBase
     {
         var continueThrow = args != 0;
         var finallyExecuted = false;
-        var continueThrowed = false;
+        var thrown = false;
         int cnt = 0;
 #pragma warning disable CS1998 // 异步方法缺少 "await" 运算符，将以同步方式运行
         async ZFTask<int> TryCatch_AsyncThrow()
@@ -896,7 +896,7 @@ public partial class TestService_ZFTask : ServiceBase
             {
                 if (continueThrow)
                 {
-                    continueThrowed = true;
+                    thrown = true;
                     throw;
                 }
                 return 42;
@@ -912,7 +912,7 @@ public partial class TestService_ZFTask : ServiceBase
         var task = GenericTaskLoop<int>(loop, loopAwaitFunc2: TryCatch_AsyncThrow);
         task.IsCompleted.Should().BeFalse();
         finallyExecuted.Should().BeFalse();
-        continueThrowed.Should().BeFalse();
+        thrown.Should().BeFalse();
 
         for (int i = 0; i < loop * 2; i++)
         {
@@ -921,8 +921,8 @@ public partial class TestService_ZFTask : ServiceBase
 
         task.IsCompleted.Should().BeTrue();
         finallyExecuted.Should().BeTrue();
-        continueThrowed.Should().Be(continueThrow);
-        task.IsFaulted.Should().Be(continueThrowed);
+        thrown.Should().Be(continueThrow);
+        task.IsFaulted.Should().Be(thrown);
 
         var returnRet = 0;
         Exception? ex = null;

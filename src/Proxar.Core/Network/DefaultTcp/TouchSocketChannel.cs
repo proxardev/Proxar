@@ -24,12 +24,16 @@ using TouchSocket.Sockets;
 
 namespace Proxar.Network;
 
+/// <summary>
+/// 基于 TouchSocket 的 TCP 通道实现，同时支持主动发起的连接和服务端接受的连接。
+/// </summary>
 public class TouchSocketChannel : IChannel, IDisposable
 {
     private readonly ITcpClient tcpClient; // 用于主动发起的连接
     private readonly ITcpSessionClient sessionClient; // 用于被动接受的连接
     private bool connected = false;
 
+    /// <inheritdoc/>
     public string StrId { get; set; }
     private EndPoint RemoteEndPoint { get; set; } // 记录远程端点，方便调试
 
@@ -53,7 +57,11 @@ public class TouchSocketChannel : IChannel, IDisposable
         RegisterSessionEvents(sessionClient);
     }
 
-    // 用于由客户端发起的连接
+    /// <summary>
+    /// 用于由客户端发起的连接
+    /// </summary>
+    /// <param name="remoteEndPoint">The remote end point.</param>
+    /// <returns></returns>
     public static async Task<TouchSocketChannel> ConnectAsync(IPHost remoteEndPoint)
     {
         var client = new TcpClient();
@@ -80,7 +88,11 @@ public class TouchSocketChannel : IChannel, IDisposable
         return channel;
     }
 
-    // 用于由服务端接受的连接
+    /// <summary>
+    /// 用于由服务端接受的连接，接受<see cref="ITcpSessionClient"/>
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <returns></returns>
     public static TouchSocketChannel FromSession(ITcpSessionClient session)
     {
         var channel = new TouchSocketChannel(session);
@@ -88,8 +100,10 @@ public class TouchSocketChannel : IChannel, IDisposable
         return channel;
     }
 
+    /// <inheritdoc/>
     public bool IsConnected => ValidConnected();
 
+    /// <inheritdoc/>
     public long Id { get; set; }
 
     private bool ValidConnected()
@@ -102,8 +116,11 @@ public class TouchSocketChannel : IChannel, IDisposable
     }
 
     // === 事件定义 ===
+    /// <inheritdoc/>
     public event Action<IChannel, ReadOnlyMemory<byte>> MessageReceived = null!;
+    /// <inheritdoc/>
     public event Action<IChannel, Exception> ErrorOccurred = null!;
+    /// <inheritdoc/>
     public event Action<IChannel, string> Disconnected = null!;
 
     #region 事件注册
@@ -137,6 +154,7 @@ public class TouchSocketChannel : IChannel, IDisposable
     #endregion
 
     #region 发送与关闭
+    /// <inheritdoc/>
     public void Send(INetMessage message)
     {
         if (!IsConnected)
@@ -146,6 +164,7 @@ public class TouchSocketChannel : IChannel, IDisposable
         SendAsync(message).Coroutine();
     }
 
+    /// <inheritdoc/>
     public async ZFTask SendAsync(INetMessage message)
     {
         try
@@ -172,6 +191,7 @@ public class TouchSocketChannel : IChannel, IDisposable
         }
     }
 
+    /// <inheritdoc/>
     public void Close(string reason = "Normal")
     {
         if (!connected) return;
@@ -179,6 +199,7 @@ public class TouchSocketChannel : IChannel, IDisposable
         CloseAsync().Coroutine();
     }
 
+    /// <inheritdoc/>
     public async ZFTask CloseAsync(string reason = "Normal")
     {
 
@@ -196,6 +217,7 @@ public class TouchSocketChannel : IChannel, IDisposable
     #endregion
 
     // 实现 IDisposable 以便清理资源
+    /// <inheritdoc/>
     public void Dispose()
     {
         Close("Disposed");
@@ -216,6 +238,7 @@ public class TouchSocketChannel : IChannel, IDisposable
         ErrorOccurred?.Invoke(this, exception);
     }
 
+    /// <inheritdoc/>
     public string GetRemoteIp()
     {
         if (RemoteEndPoint == null)
@@ -225,6 +248,7 @@ public class TouchSocketChannel : IChannel, IDisposable
         return RemoteEndPoint.GetIP();
     }
 
+    /// <inheritdoc/>
     public int GetRemotePort()
     {
         if (RemoteEndPoint == null)

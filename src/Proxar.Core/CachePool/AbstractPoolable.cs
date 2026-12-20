@@ -21,11 +21,11 @@ using Proxar.CachePool.Interfaces;
 namespace Proxar.CachePool;
 
 /// <summary>
-/// 提供 <see cref="IPoolable{T}"/> 接口的默认实现，
+/// 提供 <see cref="IInternalPoolable{T}"/> 接口的默认实现，
 /// 通过 <see cref="Proxar.CachePool.ActorObjectPoolSingleton{T}"/> 自动管理对象池的租用与归还。
 /// </summary>
 /// <typeparam name="T">具体的池化对象类型，必须具有无参数构造函数且继承自 <see cref="AbstractPoolable{T}"/>。</typeparam>
-public abstract class AbstractPoolable<T> : IPoolable<T>
+public abstract class AbstractPoolable<T> : IInternalPoolable<T>
     where T : notnull, AbstractPoolable<T>, new()
 {
     /// <inheritdoc/>

@@ -64,7 +64,7 @@ public partial class CenterService : ServiceBase, IKnownService
 
 * **在任意节点呼叫**  
 
-	知道目标 `WorkerId` 后，使用 <xref:Proxar.ServiceCore.Service.ResolveUniqueServiceId``1(System.Int64)> 直接算出 Id，获取代理并调用。 假设目标节点 `WokerId` 为 1 ，示例如下：
+	知道目标 `WorkerId` 后，使用 <xref:Proxar.ServiceCore.Service.ResolveUniqueServiceId``1(System.Int64)> 直接算出 Id，获取代理并调用。 假设目标节点 `WorkerId` 为 1 ，示例如下：
 
 	```csharp
 	var workerId = 1;
