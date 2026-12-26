@@ -36,12 +36,12 @@
 
 ## 3. 外部代理 ID (External Proxy Id)
 
-当服务需要暴露给外部客户端（如 Unity 客户端）调用时，需要使用 `[ServiceExport]` 特性。业务层使用代理 ID 的范围如下：
+当服务需要暴露给外部客户端（如 Unity 客户端）调用时，需要继承 <xref:Proxar.ServiceCore.Interfaces.IExternalService>。业务层使用代理 ID 的范围如下：
 
 | 范围名称 | 起始值 | 结束值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **业务指定区** | `1` | `1023` | ✅ **业务层可用**。手动指定 `proxyId` 时使用。 |
-| **自动分配区** | `1024` | `65536` | 如果未指定 `proxyId`，框架自动在此区间生成。**建议交由框架自动处理**。 |
+| **业务指定区** | `1` | `1023` | ✅ **业务层可用**。使用 <xref:Proxar.ServiceCore.ExternalProxyIdAttribute>	是手动指定。 |
+| **自动分配区** | `1024` | `65536` | 如果未使用 <xref:Proxar.ServiceCore.ExternalProxyIdAttribute> 指定 `proxyId`，框架将自动在此区间生成。**建议交由框架自动处理**。 |
 
 
 ## 🚨 核心注意事项

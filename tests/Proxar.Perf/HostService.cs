@@ -25,16 +25,12 @@ using System.Diagnostics;
 namespace Proxar.Perf;
 
 /// <summary>
-/// 控制 actor：逐档推进 ISweepAxis。每档的流程是
-///   建 actorCount 个被测 actor + actorCount 个发压 actor
-///   → 预热 WarmupRounds 轮（不计入结果）→ 采样 Rounds 轮，每轮收齐全部回执并写一行 CSV
-///   → 拆档，进入下一档。
-///
-/// 每轮不做任何限时：一轮 = 每个 actor 各发 Rounds × fanOut 个包并等回包，跑完就收。
-/// 全部等待都在 actor 内用 ZFTask / TimerActorSingleton.Delay，没有 Task.Delay。
+/// 控制 actor：逐档推进 ISweepAxis，档内只收集数据，全部跑完后统一写盘与绘图。
 /// </summary>
 public partial class HostService : ServiceBase
 {
+    private const int RunsPerTier = 3;
+
     private BenchConfig _cfg = new();
     private ISweepAxis _axis = null!;
 
@@ -42,6 +38,10 @@ public partial class HostService : ServiceBase
     private readonly Dictionary<long, ResultRecord> data = new();
     private int completeDataCount = 0;
     private ZFTask _roundCompleted = null!;
+
+    private List<int>[] callHistCosts = Array.Empty<List<int>>();
+    private TierData[] tierRows = Array.Empty<TierData>();
+    private int collectedCount = 0;
 
     private MetaData metaData;
 
@@ -59,8 +59,12 @@ public partial class HostService : ServiceBase
         };
 
         InitActor();
-
+        PrepareResultBuffers();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
+
     static IEnumerable<T> ToEnumerable<T>(IEnumerator<T> iter)
     {
         while (iter.MoveNext())
@@ -68,12 +72,11 @@ public partial class HostService : ServiceBase
             yield return iter.Current;
         }
     }
+
     public async ZFTask WarmUp()
     {
         Console.WriteLine($"开始预热");
         this.isWarmUp = true;
-        var fanOuts = _axis.GetFanOuts();
-        var actorCounts = _axis.GetActorCounts();
         var actorCount = ToEnumerable(_axis.GetActorCounts()).Max();
         var FanOut = ToEnumerable(_axis.GetFanOuts()).Max();
         for (int i = 0; i < 3; i++)
@@ -88,7 +91,7 @@ public partial class HostService : ServiceBase
 
     private string GetOutputFilePrefix()
     {
-        var f = $"fanout_rtt_{metaData.PayloadKind}_{_cfg.PayloadBytes}_payload_{metaData.SerializeKind}";
+        var f = $"fanout_rtt_actor_{GetMaxActor()}_{metaData.PayloadKind}_payload_{_cfg.PayloadBytes}_{metaData.SerializeKind}";
         return f;
     }
 
@@ -99,7 +102,7 @@ public partial class HostService : ServiceBase
 
         var fanOuts = _axis.GetFanOuts();
         var actorCounts = _axis.GetActorCounts();
-        int tier = 0;
+        int tier = 1;
 
 
         var prefix = GetOutputFilePrefix();
@@ -114,7 +117,7 @@ public partial class HostService : ServiceBase
                 await RunTier(tier++, x, n, w);
             }
 
-            WriteMetaData(w);
+            WriteCollectedData(w);
         }
         RttPlotter.Plot(RunHelper.DetailCallData ? resultPath.Call : null, resultPath.Tier, resultPath.Meta, resultPath.Stem, resultPath.Hist);
 
@@ -124,10 +127,62 @@ public partial class HostService : ServiceBase
         ProxarHost.Instance.Exit();
     }
 
+    private void PrepareResultBuffers()
+    {
+        int tierCount = 0;
+        var counter = _axis.GetFanOuts();
+        while (counter.MoveNext())
+        {
+            tierCount++;
+        }
+
+        int rowCount = tierCount * RunsPerTier;
+        callHistCosts = new List<int>[rowCount];
+        for (int i = 0; i < rowCount; i++)
+        {
+            callHistCosts[i] = new List<int>(LatencyHistogram.Buckets);
+        }
+        tierRows = new TierData[rowCount];
+        collectedCount = 0;
+    }
+
+    private void WriteCollectedData(ResultWriter w)
+    {
+        for (int i = 0; i < collectedCount; i++)
+        {
+            var callHistData = new CallHistData
+            {
+                Tier = tierRows[i].Tier,
+                Run = tierRows[i].Run,
+                Counts = callHistCosts[i],
+            };
+            w.CallHistDataWriter.WriteTier(ref callHistData);
+
+            var tierData = tierRows[i];
+            w.TierDataWriter.WriteTier(ref tierData);
+        }
+
+        WriteMetaData(w);
+    }
+
     private void WriteMetaData(ResultWriter writer)
     {
 
         writer.MetaDataWriter.WriteTier(ref metaData);
+    }
+
+    private int GetMaxActor()
+    {
+        var fanOuts = _axis.GetFanOuts();
+        var actorCounts = _axis.GetActorCounts();
+        var maxActor = 0;
+        var maxFanOut = 0;
+        while (fanOuts.MoveNext() && actorCounts.MoveNext())
+        {
+            maxFanOut = Math.Max(maxFanOut, fanOuts.Current);
+            maxActor = Math.Max(maxActor, actorCounts.Current);
+        }
+        return maxActor;
     }
 
     private void InitActor()
@@ -191,7 +246,7 @@ public partial class HostService : ServiceBase
 
     private async ZFTask RunTier(int tier, int fanOut, int actorCount, ResultWriter? w)
     {
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < RunsPerTier; i++)
         {
             await this.RunTier(tier, i + 1, fanOut, actorCount, w);
         }
@@ -222,7 +277,6 @@ public partial class HostService : ServiceBase
         });
 
         var tierEnd = Stopwatch.GetTimestamp();
-        var elapsedNs = RunHelper.ElapsedNanoseconds(tierStart, tierEnd);
 
         var gcDiff = GcSnapshot.Diff(gcStart);
 
@@ -232,14 +286,14 @@ public partial class HostService : ServiceBase
 
         if (!isWarmUp)
         {
-            WriteResultData(tier, run, fanOut, actorCount, w, ref gcDiff);
+            CollectResultData(tier, run, fanOut, actorCount, w, ref gcDiff);
         }
         data.Clear();
 
         await TimerActorSingleton.Current.Delay(1000 * 1);
     }
 
-    private void WriteResultData(int tier, int run, int fanOut, int actorCount, ResultWriter? w, ref GcDiff gcDiff)
+    private void CollectResultData(int tier, int run, int fanOut, int actorCount, ResultWriter? w, ref GcDiff gcDiff)
     {
         long totalMessages = (long)actorCount * fanOut * 2;
         if (RunHelper.DetailCallData)
@@ -247,23 +301,32 @@ public partial class HostService : ServiceBase
             var callData = new CallData
             {
                 Tier = tier,
-                resultRecords = data.Values
+                resultRecords = data.Values,
             };
             w?.CallDataWriter.WriteTier(ref callData);
-
         }
-        var callHistData = new CallHistData
-        {
-            Tier = tier,
-            Run = run,
-            Counts = LatencyHistogram.Build(data.Values)
-        };
-        w?.CallHistDataWriter.WriteTier(ref callHistData);
 
-        var startTimestamp = data.Values.Min(x => x.StartTimestamp);
-        var endTimestamp = data.Values.Max(x => x.EndTimestamp);
-        var elapsedNs = RunHelper.TimestampDeltaToNanoseconds(endTimestamp - startTimestamp);
-        var tierData = new TierData()
+        int slot = collectedCount;
+        collectedCount++;
+        LatencyHistogram.Build(data.Values, callHistCosts[slot]);
+
+        long startTimestamp = long.MaxValue;
+        long endTimestamp = long.MinValue;
+        long failures = 0;
+        foreach (var r in data.Values)
+        {
+            if (r.StartTimestamp < startTimestamp)
+            {
+                startTimestamp = r.StartTimestamp;
+            }
+            if (r.EndTimestamp > endTimestamp)
+            {
+                endTimestamp = r.EndTimestamp;
+            }
+            failures += r._failures;
+        }
+
+        tierRows[slot] = new TierData()
         {
             Tier = tier,
             Run = run,
@@ -271,11 +334,10 @@ public partial class HostService : ServiceBase
             Fanout = fanOut,
             Calls = actorCount * fanOut,
             Messages = totalMessages,
-            ElapsedNs = elapsedNs,
+            ElapsedNs = RunHelper.TimestampDeltaToNanoseconds(endTimestamp - startTimestamp),
             gcDiff = gcDiff,
-            Failures = data.Values.Sum(x => x._failures),
+            Failures = failures,
         };
-        w?.TierDataWriter.WriteTier(ref tierData);
     }
 
     private static long ElapsedUs(long startTimestamp) =>

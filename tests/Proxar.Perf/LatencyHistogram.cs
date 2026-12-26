@@ -68,10 +68,14 @@ public static class LatencyHistogram
     /// Call this AFTER t1 (outside the measured window) if the writer keeps the raw
     /// lists; or keep only the counts and drop the lists entirely.
     /// </summary>
-    public static List<int> Build(IEnumerable<ResultRecord> records)
+    public static List<int> Build(IEnumerable<ResultRecord> records, List<int> counts)
     {
-        var counts = new List<int>(Buckets);
-        for (int i = 0; i < Buckets; i++) counts.Add(0);
+        counts.Clear();
+        counts.EnsureCapacity(Buckets);
+        for (int i = 0; i < Buckets; i++)
+        {
+            counts.Add(0);
+        }
 
         foreach (var r in records)
         {

@@ -39,9 +39,11 @@ internal sealed class Options
     public int? FanOutStep { get; private set; }
     public int? FanOutTiers { get; private set; }
 
+    public static Options Instance = null!;
+
     public static Options Parse(string[] args)
     {
-        var o = new Options();
+        var o = Instance = new Options();
         foreach (string raw in args)
         {
             string a = raw.Trim();

@@ -1,0 +1,16 @@
+{
+  "GapSeconds": 5,
+  "Configuration": "Release",
+  "TargetFramework": "net10.0",
+  "Project": "Proxar.Perf.csproj",
+  "LaunchSettings": "Properties/launchSettings.json",
+  "Profiles": [
+    "8-2000步进-0payload",
+    "16-2000步进-0payload",
+    "64-2000步进-0payload",
+    "16-2000步进-32payload",
+    "16-2000步进-128payload",
+    "16-2000步进-256payload",
+    "16-2000步进-1024payload"
+  ]
+}

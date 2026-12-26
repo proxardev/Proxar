@@ -46,7 +46,9 @@ namespace Proxar.Perf;
 ///     "messages", "elapsed_ns", "gen0", "gen1", "gen2", "failures", one row per
 ///     (tier, run) when "run" is present. All additive columns (calls, messages,
 ///     elapsed_ns, Gen*, failures) are SUMMED per tier; actorcount/fanout are
-///     whole-run constants taken from the first row. Without a "run" column the
+///     whole-run constants taken from the first row. "actorcount" counts
+///     requester-echo PAIRS, not physical actors (1 pair = 2 actors: 1 requester +
+///     1 echo); "fanout" is calls per pair. Without a "run" column the
 ///     legacy one-row-per-tier, last-row-wins behaviour is kept. "run" in the input
 ///     is a 0-based SEQUENCE NUMBER; "runs" in the outputs is a COUNT of rows summed
 ///     for that tier. The plotter derives the count itself - no "runs" field is needed
@@ -83,10 +85,11 @@ namespace Proxar.Perf;
 /// THREE-LINE footnote, strictly classified by what kind of information it is:
 ///   line 1 "Conditions:" = machine / runtime environment (where it ran);
 ///   line 2 "Setup:"      = how it was run - case configuration (payload kind / bytes /
-///                          serialization) AND the repetition & aggregation structure
-///                          (runs per tier, additive columns summed). These two belong
-///                          together because both are execution setup; they never go
-///                          on the environment or reading-hints lines;
+///                          serialization), the concurrency & load design (pairs,
+///                          physical actors, fanout) AND the repetition & aggregation
+///                          structure (runs per tier, additive columns summed). These
+///                          all answer "how was it run", so they never go on the
+///                          environment or reading-hints lines;
 ///   last line            = how to READ the axes (units, GC deltas, QPS definition),
 ///                          plus where exact values live on the combined / control /
 ///                          failures figures.
@@ -106,9 +109,10 @@ namespace Proxar.Perf;
 ///   * &lt;name&gt;_failures.svg   - failed call-responses per tier, only when at least
 ///     one tier has a non-zero count (the Markdown summary is always written)
 ///   * &lt;name&gt;_data.csv      - exact per-tier values, machine readable
-///   * &lt;name&gt;_data.md       - same values as Markdown tables + peak, failure,
-///     run-coverage and deviation summaries. The "## Run coverage" note appears only
-///     when tier and histogram files disagree on how many runs a tier has.
+///   * &lt;name&gt;_data.md       - same values as Markdown tables + the actor/load model
+///     section and peak, failure, run-coverage and deviation summaries. The
+///     "## Run coverage" note appears only when tier and histogram files disagree
+///     on how many runs a tier has.
 /// </summary>
 public static class RttPlotter
 {
@@ -119,7 +123,8 @@ public static class RttPlotter
     /// <summary>One tier of the tier CSV, aggregated over every run of that tier.
     /// ElapsedNs is the summed wall-clock window used for throughput; Calls/Messages
     /// are the summed load counts; Gen* and Failures are summed Diff deltas / event
-    /// counts for that same window. ActorCount/FanOut are whole-run constants.
+    /// counts for that same window. ActorCount/FanOut are whole-run constants;
+    /// ActorCount is the requester-echo pair count (physical actors = 2 * ActorCount).
     /// Runs = how many (tier, run) rows were summed into this row (1 for legacy files);
     /// "run" in the input is a 0-based sequence number, "runs" here is a COUNT, not an id.</summary>
     private readonly record struct MetaRow(
@@ -572,8 +577,8 @@ public static class RttPlotter
         series.Add(new Series("P99", AddCurve(p, m.Xs, m.P99, Orange, 2.5f,
             LinePattern.Dashed, MarkerShape.FilledTriangleUp, "P99 (tail)")));
 
-        p.Title(compact ? $"Round-trip latency  ·  actors = {m.Actors}"
-                        : $"Round-trip latency vs. total calls  ·  actors = {m.Actors}");
+        p.Title(compact ? "Round-trip latency"
+                        : "Round-trip latency vs. total calls");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
         StyleAxis(p.Axes.Left, "Round-trip time (ms)", 0, null, "N0", Blue);
         Finish(p, series, Alignment.UpperLeft, compact);
@@ -587,8 +592,8 @@ public static class RttPlotter
         TryAddGcLine(p, m.Xs, m.Gen1, Teal, MarkerShape.FilledSquare, "Gen1", m.GcCeil, series);
         TryAddGcLine(p, m.Xs, m.Gen2, Magenta, MarkerShape.FilledTriangleUp, "Gen2", m.GcCeil, series);
 
-        p.Title(compact ? $"GC collections  ·  actors = {m.Actors}"
-                        : $"GC collections vs. total calls  ·  actors = {m.Actors}");
+        p.Title(compact ? "GC collections"
+                        : "GC collections vs. total calls");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
         StyleAxis(p.Axes.Left, $"Collections in tier ({m.RunsLabel} runs, summed)", 0, m.GcCeil, "N0", null);
         Finish(p, series, Alignment.UpperLeft, compact);
@@ -603,8 +608,8 @@ public static class RttPlotter
         series.Add(new Series("QPS", AddCurve(p, m.Xs, m.Qps, Blue, 2.5f,
             LinePattern.Solid, MarkerShape.FilledCircle, "Throughput (calls/s)")));
 
-        p.Title(compact ? $"Throughput  ·  actors = {m.Actors}"
-                        : $"Throughput vs. total calls  ·  actors = {m.Actors}");
+        p.Title(compact ? "Throughput"
+                        : "Throughput vs. total calls");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
         StyleAxis(p.Axes.Left, "Throughput (calls/s)", 0, null, "M", null);
         Finish(p, series, Alignment.UpperLeft, compact);
@@ -643,7 +648,7 @@ public static class RttPlotter
         series.Add(new Series("P99 raw", AddCurve(p, xs, r99, Magenta, 2.2f,
             LinePattern.Dashed, MarkerShape.FilledDiamond, "P99 (raw samples)")));
 
-        p.Title($"Histogram vs. raw samples  ·  actors = {m.Actors}");
+        p.Title("Histogram vs. raw samples");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
         StyleAxis(p.Axes.Left, "Round-trip time (ms)", 0, null, "N0", Blue);
         Finish(p, series, Alignment.UpperLeft, compact: false);
@@ -659,7 +664,7 @@ public static class RttPlotter
         series.Add(new Series("Failures", AddCurve(p, m.Xs, m.Failures.Select(v => (double)v).ToArray(),
             Magenta, 2.5f, LinePattern.Solid, MarkerShape.FilledCircle, "Failed call-responses")));
 
-        p.Title($"Failed call-responses vs. total calls  ·  actors = {m.Actors}");
+        p.Title("Failed call-responses vs. total calls");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
         StyleAxis(p.Axes.Left, $"Failures in tier ({m.RunsLabel} runs, summed)", 0,
                   NiceCeil(m.Failures.Max()), "N0", Magenta);
@@ -838,31 +843,138 @@ public static class RttPlotter
         return sb.ToString();
     }
 
-    /// <summary>Footnote line 2, the "Setup" group: how this run was executed. Two
-    /// clearly separated sub-groups - the whole-run case configuration (payload kind /
-    /// bytes / serialization) and the repetition/aggregation structure (runs per tier).
-    /// Both answer "how was it run", so they belong together on this line and NOT on
-    /// line 1 (machine/runtime) or the last line (how to read the axes). A leading
-    /// "Setup:" makes the three-line classification explicit. Everything else from the
-    /// meta file stays in the Run configuration table only: the footnote is not a
-    /// config dump. Never empty - the runs group is always known, so the footnote is
-    /// always three lines even without a case-meta file.</summary>
+    /// <summary>Footnote line 2, the "Setup" group: how this run was executed. Case
+    /// configuration, concurrency/load design and repetition structure all answer
+    /// "how was it run", so they share this line and never go on the environment or
+    /// reading-hints lines. Never empty - the runs group is always known.</summary>
     private static string CaseLine(CaseMeta c, Model m)
     {
         var parts = new List<string>();
         string kind = c.Get("payload_kind"), bytes = c.Get("payload_bytes"), ser = c.Get("serialize_kind");
-        if (kind.Length > 0) parts.Add(kind + " payload");
-        if (bytes.Length > 0) parts.Add(bytes + " B/direction");
-        if (ser.Length > 0) parts.Add(ser);
-        string config = string.Join(", ", parts);
+        if (kind.Length > 0)
+        {
+            parts.Add(kind + " payload");
+        }
+        if (bytes.Length > 0)
+        {
+            parts.Add(bytes + " B/direction");
+        }
+        if (ser.Length > 0)
+        {
+            parts.Add(ser);
+        }
 
-        // "runs" (plural, a COUNT) is deliberately distinct from the "run" column in
-        // the raw tier/hist files (a 0-based sequence number). "summed" spells out
-        // why X, elapsed and GC totals are ~3x a single run.
-        string runs = "runs = " + m.RunsLabel + " per tier" +
-                      (m.UniformRuns ? string.Empty : " (varies)") +
-                      ", additive columns summed";
-        return "Setup: " + (config.Length > 0 ? config + "  ·  " + runs : runs);
+        var groups = new List<string>();
+        string config = string.Join(", ", parts);
+        if (config.Length > 0)
+        {
+            groups.Add(config);
+        }
+        groups.Add(DesignText(m));
+        groups.Add("runs = " + m.RunsLabel + " per tier" +
+                   (m.UniformRuns ? string.Empty : " (varies)") +
+                   ", additive columns summed");
+        return "Setup: " + string.Join("  ·  ", groups);
+    }
+
+    /// <summary>Concurrency and load design: pairs are requester-echo pairs, so the
+    /// physical actor count is twice the pair count; fanout is calls per pair. Every
+    /// number comes from the tier CSV, so a scaled fanout axis is reported as it was run.</summary>
+    private static string DesignText(Model m)
+    {
+        var (pairs, actorTotal) = PairCounts(m);
+        var (range, _) = FanoutRange(m);
+        string load = range.Length > 0 ? "  ·  fanout = " + range + " calls/pair" : string.Empty;
+        return "pairs = " + pairs + " (1 requester + 1 echo each, " + actorTotal + " actors total)" + load;
+    }
+
+    /// <summary>Pair count and physical actor count as display strings; a range is used
+    /// when tiers disagree, which should not happen for a whole-run constant.</summary>
+    private static (string Pairs, string Actors) PairCounts(Model m)
+    {
+        if (m.ActorsOf.Length == 0)
+        {
+            return ("0", "0");
+        }
+        int lo = m.ActorsOf.Min(), hi = m.ActorsOf.Max();
+        string pairs = lo == hi ? lo.ToString(Fmt) : lo.ToString(Fmt) + ".." + hi.ToString(Fmt);
+        string actors = lo == hi ? ((long)lo * 2).ToString(Fmt)
+                                 : ((long)lo * 2).ToString(Fmt) + ".." + ((long)hi * 2).ToString(Fmt);
+        return (pairs, actors);
+    }
+
+    /// <summary>First..last fanout and its step, read from the tier CSV. An empty step
+    /// means the fanout axis is not evenly spaced.</summary>
+    private static (string Range, string Step) FanoutRange(Model m)
+    {
+        if (m.FanOutOf.Length == 0)
+        {
+            return (string.Empty, string.Empty);
+        }
+        long first = m.FanOutOf[0], last = m.FanOutOf[^1];
+        string range = first == last ? first.ToString(Fmt) : first.ToString(Fmt) + ".." + last.ToString(Fmt);
+        if (m.Count < 2)
+        {
+            return (range, string.Empty);
+        }
+        long step = (long)m.FanOutOf[1] - first;
+        for (int i = 2; i < m.Count; i++)
+        {
+            if ((long)m.FanOutOf[i] - m.FanOutOf[i - 1] != step)
+            {
+                return (range, string.Empty);
+            }
+        }
+        return (range, step > 0 ? step.ToString(Fmt) : string.Empty);
+    }
+
+    /// <summary>Whether the summed load matches calls = fanout * pairs * runs.</summary>
+    private static bool LoadIdentityHolds(Model m)
+    {
+        if (m.Count == 0)
+        {
+            return false;
+        }
+        for (int i = 0; i < m.Count; i++)
+        {
+            if (m.Calls[i] != (long)m.FanOutOf[i] * m.ActorsOf[i] * m.Runs[i])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>Markdown section fixing the pair/actor and fanout/load units, using only
+    /// values read from the tier CSV. The per-tier tables stay free of unit prose.</summary>
+    private static string ActorModelSection(Model m)
+    {
+        var (pairs, actorTotal) = PairCounts(m);
+        var (range, step) = FanoutRange(m);
+        var sb = new StringBuilder();
+        sb.AppendLine("## Actor and load model");
+        sb.AppendLine();
+        sb.AppendLine("| Property | Value |");
+        sb.AppendLine("|---|---:|");
+        sb.AppendLine($"| Pairs (requester-echo pairs) | {pairs} |");
+        sb.AppendLine($"| Physical actors | {actorTotal} (= 2 × pairs) |");
+        sb.AppendLine("| One pair | 1 requester + 1 echo |");
+        if (range.Length > 0)
+        {
+            sb.AppendLine("| Fanout | calls per pair, " + range +
+                          (step.Length > 0 ? " (step " + step + ")" : string.Empty) + " |");
+        }
+        if (LoadIdentityHolds(m))
+        {
+            sb.AppendLine("| Total calls (X axis) | fanout × pairs × runs |");
+        }
+        sb.AppendLine("| Messages | 1 call-response = 2 messages |");
+        sb.AppendLine();
+        sb.AppendLine("`actorcount` in the tier CSV is the pair count, not the physical actor count; " +
+                      "the `pairs` column in the tables below repeats it. Load, elapsed_ns, Gen* " +
+                      "and failures columns are summed over every run of the tier.");
+        sb.AppendLine();
+        return sb.ToString();
     }
 
     /// <summary>Footnote last line: how to read the axes. The wide (combined) figure also
@@ -1075,7 +1187,7 @@ public static class RttPlotter
         string cmpMdHead = cmp ? " P50 raw (ms) | P99 raw (ms) | P50 delta (%) | P99 delta (%) |" : string.Empty;
         string cmpMdRule = cmp ? "---:|---:|---:|---:|" : string.Empty;
 
-        csv.AppendLine("tier,runs,calls,messages,actorcount,fanout,elapsed_ms,p50_ms,p99_ms,qps,msgps,gen0,gen1,gen2,failures" + headSuffix + cmpHeader);
+        csv.AppendLine("tier,runs,calls,messages,pairs,fanout,elapsed_ms,p50_ms,p99_ms,qps,msgps,gen0,gen1,gen2,failures" + headSuffix + cmpHeader);
         md.AppendLine($"# Per-tier data  ·  {stem}");
         md.AppendLine();
         md.AppendLine(ConditionsLine(env));
@@ -1083,6 +1195,9 @@ public static class RttPlotter
         if (caseLine.Length > 0) md.AppendLine(caseLine);
         md.AppendLine(ReadingLine(m, stem, wide: false));
         md.AppendLine();
+        md.Append(env.ToMarkdown());                 // full detail that the footnote cannot hold, as a 2-column table
+        md.AppendLine();
+        md.Append(ActorModelSection(m));
         if (m.Case.HasAny)
         {
             md.AppendLine("## Run configuration");
@@ -1090,8 +1205,6 @@ public static class RttPlotter
             md.Append(m.Case.ToMarkdown());          // every meta column, not just the three in the footnote
             md.AppendLine();
         }
-        md.Append(env.ToMarkdown());                 // full detail that the footnote cannot hold, as a 2-column table
-        md.AppendLine();
 
         // Peak sits in the table, not on the curves: a single number is not a trend and
         // would just become another label to crowd the figure.
@@ -1181,7 +1294,7 @@ public static class RttPlotter
 
         md.AppendLine("## Per-tier values");        // separates the Markdown tables explicitly
         md.AppendLine();
-        md.AppendLine("| tier | Runs (count) | Total calls | Total messages | actors | fanout | Elapsed (ms) | P50 (ms) | P99 (ms) | QPS (calls/s) | Msg/s | Gen0 | Gen1 | Gen2 | Failures |" + cmpMdHead);
+        md.AppendLine("| tier | Runs (count) | Total calls | Total messages | Pairs (actor pairs) | Fanout (calls/pair) | Elapsed (ms) | P50 (ms) | P99 (ms) | QPS (calls/s) | Msg/s | Gen0 | Gen1 | Gen2 | Failures |" + cmpMdHead);
         md.AppendLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + cmpMdRule);
 
         for (int i = 0; i < m.Count; i++)
