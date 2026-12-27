@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 Proxar
+ * SPDX-License-Identifier: Apache-2.0
+ * 
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * 
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ * 
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -25,10 +42,12 @@ internal static class Program
 
         string root;
         string targetPath;
+        string resultRoot;
         try
         {
             root = FindProjectDir(baseDir, cfg.Project);
             targetPath = GetTargetPath(root, cfg);
+            resultRoot = Path.GetFullPath(Path.Combine(FindBinParent(baseDir), "results"));
         }
         catch (Exception e)
         {
@@ -67,6 +86,7 @@ internal static class Program
                 UseShellExecute = false,
                 Arguments = "\"" + targetPath + "\" " + args,
             };
+            psi.Environment["PROXAR_RESULT_ROOT"] = resultRoot;
 
             using var proc = Process.Start(psi);
             if (proc is null)
@@ -76,6 +96,7 @@ internal static class Program
             }
             else
             {
+                Console.WriteLine($"Results : PROXAR_RESULT_ROOT={resultRoot}");
                 proc.WaitForExit();
                 if (proc.ExitCode != 0)
                 {
@@ -97,6 +118,7 @@ internal static class Program
 
         Console.WriteLine();
         Console.WriteLine($"Batch done: {cfg.Profiles.Length} profiles, {failures} failure(s).");
+        Console.WriteLine($"Results : PROXAR_RESULT_ROOT={resultRoot}");
         return failures == 0 ? 0 : 1;
     }
 
@@ -120,6 +142,20 @@ internal static class Program
         throw new InvalidOperationException($"未找到 {project}，起始目录 {startDir}");
     }
 
+    private static string FindBinParent(string startDir)
+    {
+        string? dir = Path.GetFullPath(startDir);
+        while (dir is not null)
+        {
+            if (string.Equals(Path.GetFileName(dir), "bin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.GetDirectoryName(dir)!;
+            }
+            dir = Path.GetDirectoryName(dir);
+        }
+        throw new InvalidOperationException($"未在输出路径中找到 bin 目录: {startDir}");
+    }
+
     private static string GetTargetPath(string root, BatchConfig cfg)
     {
         var psi = new ProcessStartInfo("dotnet")
@@ -136,9 +172,11 @@ internal static class Program
         psi.ArgumentList.Add($"-p:TargetFramework={cfg.TargetFramework}");
 
         using var p = Process.Start(psi)!;
-        string output = p.StandardOutput.ReadToEnd().Trim();
-        string err = p.StandardError.ReadToEnd().Trim();
+        var stdout = p.StandardOutput.ReadToEndAsync();
+        var stderr = p.StandardError.ReadToEndAsync();
         p.WaitForExit();
+        string output = LastNonEmptyLine(stdout.GetAwaiter().GetResult());
+        string err = stderr.GetAwaiter().GetResult().Trim();
 
         if (p.ExitCode != 0)
         {
@@ -156,5 +194,19 @@ internal static class Program
                                                " -c " + cfg.Configuration + " -f " + cfg.TargetFramework);
         }
         return output;
+    }
+
+    private static string LastNonEmptyLine(string text)
+    {
+        string[] lines = text.Split('\n');
+        for (int i = lines.Length - 1; i >= 0; i--)
+        {
+            string line = lines[i].Trim();
+            if (line.Length > 0)
+            {
+                return line;
+            }
+        }
+        return string.Empty;
     }
 }

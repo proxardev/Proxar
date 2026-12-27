@@ -211,6 +211,7 @@ public static class RttPlotter
         int[] FanOutOf,
         double[] Qps,
         double[] Msgps,
+        double[] QpsStdDev,
         bool HasThroughput,
         int PeakIndex,
         double PeakQps,
@@ -444,7 +445,7 @@ public static class RttPlotter
 
     private static Model Build(string? csvPath, string? tierPath, string? casePath, string? histPath)
     {
-        var metaByTier = ReadMeta(tierPath);
+        var metaByTier = ReadMeta(tierPath, out var perRunQps);
         var caseMeta = CaseMeta.Read(casePath);
         var (hist, histRows) = ReadHistogram(histPath);
 
@@ -536,6 +537,8 @@ public static class RttPlotter
         bool hasThroughput = valid == xs.Length && valid > 0;
 
         int[] runs = meta.Select(r => r.Runs).ToArray();
+        double[] qpsStdDev = tierOf.Select(t =>
+            perRunQps.TryGetValue(t, out var rates) ? SampleStdDev(rates) : 0).ToArray();
 
         // Cross-check the two files that both carry the run dimension. Only meaningful
         // when the tier file actually has a "run" column (Runs > 1): a legacy
@@ -559,7 +562,7 @@ public static class RttPlotter
             xs, p50, p99, tierOf,
             Col(r => r.Gen0), Col(r => r.Gen1), Col(r => r.Gen2),
             elapsed, calls, messages, actorsOf, fanOutOf,
-            qps, msgps, hasThroughput, peakIndex, peakQps, peakMsgps, peakAtX,
+            qps, msgps, qpsStdDev, hasThroughput, peakIndex, peakQps, peakMsgps, peakAtX,
             ceil, maxCount > 0, xMax, actorsOf[0], caseMeta, rawP50, rawP99,
             Col(r => r.Failures), runs, runCoverage);
     }
@@ -1187,7 +1190,7 @@ public static class RttPlotter
         string cmpMdHead = cmp ? " P50 raw (ms) | P99 raw (ms) | P50 delta (%) | P99 delta (%) |" : string.Empty;
         string cmpMdRule = cmp ? "---:|---:|---:|---:|" : string.Empty;
 
-        csv.AppendLine("tier,runs,calls,messages,pairs,fanout,elapsed_ms,p50_ms,p99_ms,qps,msgps,gen0,gen1,gen2,failures" + headSuffix + cmpHeader);
+        csv.AppendLine("tier,runs,calls,messages,pairs,fanout,elapsed_ms,p50_ms,p99_ms,qps,qps_stddev,msgps,gen0,gen1,gen2,failures" + headSuffix + cmpHeader);
         md.AppendLine($"# Per-tier data  ·  {stem}");
         md.AppendLine();
         md.AppendLine(ConditionsLine(env));
@@ -1216,6 +1219,7 @@ public static class RttPlotter
             md.AppendLine("| Metric | Value |");
             md.AppendLine("|---|---:|");
             md.AppendLine($"| Peak QPS | {peak.Q} calls/s |");
+            md.AppendLine($"| QPS StdDev (per-run) | {m.QpsStdDev[m.PeakIndex].ToString("N0", Fmt)} calls/s |");
             md.AppendLine($"| Peak messages/s | {peak.M} msg/s |");
             md.AppendLine($"| At total calls | {m.PeakAtX.ToString("N0", Fmt)} calls |");
             md.AppendLine($"| At total messages | {m.Messages[m.PeakIndex].ToString("N0", Fmt)} messages |");
@@ -1294,8 +1298,8 @@ public static class RttPlotter
 
         md.AppendLine("## Per-tier values");        // separates the Markdown tables explicitly
         md.AppendLine();
-        md.AppendLine("| tier | Runs (count) | Total calls | Total messages | Pairs (actor pairs) | Fanout (calls/pair) | Elapsed (ms) | P50 (ms) | P99 (ms) | QPS (calls/s) | Msg/s | Gen0 | Gen1 | Gen2 | Failures |" + cmpMdHead);
-        md.AppendLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + cmpMdRule);
+        md.AppendLine("| tier | Runs (count) | Total calls | Total messages | Pairs (actor pairs) | Fanout (calls/pair) | Elapsed (ms) | P50 (ms) | P99 (ms) | QPS (calls/s) | QPS StdDev (per-run, calls/s) | Msg/s | Gen0 | Gen1 | Gen2 | Failures |" + cmpMdHead);
+        md.AppendLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + cmpMdRule);
 
         for (int i = 0; i < m.Count; i++)
         {
@@ -1323,13 +1327,13 @@ public static class RttPlotter
             csv.AppendLine(string.Join(",",
                 m.TierOf[i].ToString(Fmt), m.Runs[i].ToString(Fmt), calls.ToString(Fmt), msgs.ToString(Fmt),
                 m.ActorsOf[i].ToString(Fmt), m.FanOutOf[i].ToString(Fmt),
-                elapsed, p50, p99, f1.Q, f1.M,
+                elapsed, p50, p99, f1.Q, m.QpsStdDev[i].ToString("F1", Fmt), f1.M,
                 m.Gen0[i].ToString(Fmt), m.Gen1[i].ToString(Fmt), m.Gen2[i].ToString(Fmt),
                 m.Failures[i].ToString(Fmt)) + rowSuffix + cmpSuffix);
 
             md.AppendLine($"| {m.TierOf[i]} | {m.Runs[i]} | {calls.ToString("N0", Fmt)} | {msgs.ToString("N0", Fmt)} | " +
                           $"{m.ActorsOf[i]} | {m.FanOutOf[i]} | {elapsed} | {p50} | {p99} | " +
-                          $"{n0.Q} | {n0.M} | " +
+                          $"{n0.Q} | {m.QpsStdDev[i].ToString("N0", Fmt)} | {n0.M} | " +
                           $"{m.Gen0[i]} | {m.Gen1[i]} | {m.Gen2[i]} | {m.Failures[i]} |" + mdCmp);
         }
 
@@ -1492,9 +1496,10 @@ public static class RttPlotter
         return list;
     }
 
-    private static Dictionary<int, MetaRow> ReadMeta(string? metaPath)
+    private static Dictionary<int, MetaRow> ReadMeta(string? metaPath, out Dictionary<int, List<double>> perRunQps)
     {
         var map = new Dictionary<int, MetaRow>();
+        perRunQps = new Dictionary<int, List<double>>();
         if (string.IsNullOrWhiteSpace(metaPath) || !File.Exists(metaPath)) return map;
 
         using var reader = new StreamReader(metaPath, new UTF8Encoding(false));
@@ -1532,6 +1537,16 @@ public static class RttPlotter
                 Val(cCalls), Val(cMessages), Val(cElapsed),
                 Val(cGen0), Val(cGen1), Val(cGen2), Val(cFailures),
                 1);                        // row count, NOT the run id
+
+            if (cRun >= 0 && row.ElapsedNs > 0 && row.Calls > 0)
+            {
+                if (!perRunQps.TryGetValue(tier, out var rates))
+                {
+                    rates = new List<double>();
+                    perRunQps[tier] = rates;
+                }
+                rates.Add(row.Calls / (row.ElapsedNs / 1e9));
+            }
 
             // Bucket counts in the histogram CSV are merged per tier, so the load,
             // elapsed and GC columns must be summed the same way. calls/messages/
@@ -1629,6 +1644,27 @@ public static class RttPlotter
         }
         fields.Add(sb.ToString());
         return fields;
+    }
+
+    private static double SampleStdDev(List<double> values)
+    {
+        if (values.Count < 2)
+        {
+            return 0;
+        }
+        double mean = 0;
+        for (int i = 0; i < values.Count; i++)
+        {
+            mean += values[i];
+        }
+        mean /= values.Count;
+        double sum = 0;
+        for (int i = 0; i < values.Count; i++)
+        {
+            double d = values[i] - mean;
+            sum += d * d;
+        }
+        return Math.Sqrt(sum / (values.Count - 1));
     }
 
     private static double Percentile(double[] sortedAsc, double q)

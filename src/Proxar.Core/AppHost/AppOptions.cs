@@ -52,5 +52,5 @@ public class AppOptions
     /// <summary>
     /// 集群配置文件
     /// </summary>
-    public string ClusterConfigFile { get; init; } = "ClusterConfig.Json";
+    public string ClusterConfigFile { get; init; } = "ClusterConfig.json";
 }

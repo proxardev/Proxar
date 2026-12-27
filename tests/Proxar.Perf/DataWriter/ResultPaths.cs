@@ -44,7 +44,8 @@ public sealed class ResultPaths
     public static ResultPaths Make(string prefix)
     {
         string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
-        string dir = $"ResultData/{stamp}_{prefix}";
+        string root = Environment.GetEnvironmentVariable("PROXAR_RESULT_ROOT") ?? Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "ResultData");
+        string dir = Path.Combine(root, $"{stamp}_{prefix}");
         Directory.CreateDirectory(dir);
         return new ResultPaths(Path.Combine(dir, $"{prefix}_{stamp}"));
     }

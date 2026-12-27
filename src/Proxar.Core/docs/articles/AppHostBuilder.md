@@ -29,7 +29,7 @@ public static void Main(string[] args)
 4. **启动默认服务组**：初始化全局设施（日志目录、异常处理等），创建网关等唯一服务，并执行你注册的启动回调。
 5. **创建其余服务组**：由 `CreateServiceGroup` 注册的组依次启动。
 6. **进入运行态**：调用 `ServiceManager.Freeze()` 锁定注册体系。
-7. **主线程动作**：默认执行空转循环（`Thread.Sleep(1)`）把主线程挂住，防止进程退出。
+7. **主线程动作**：默认执行空转循环（`Thread.Sleep`）把主线程挂住。
 
 
 
@@ -157,7 +157,7 @@ public static void Main(string[] args)
         .Build();
 }
 ```
-启动命令示例：`dotnet MyGame.Server.dll --ConfigFile=Config.Json --WorkerId=1 --Port=9001`
+启动命令示例：`dotnet MyGame.Server.dll --ConfigFile=Config.json --WorkerId=1 --Port=9001`
 
 ---
 

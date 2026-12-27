@@ -94,12 +94,6 @@
 	  <None Remove="docs\**" />
 	</ItemGroup>
 	<ItemGroup>
-	  <None Update="Config\ProxarCore\FrameworkServices.json">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </None>
-		<None Include="Config\**\*.*" Pack="true" PackagePath="build\Config\%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
-	<ItemGroup>
 	  <Folder Include="Service\Attribute\" />
 	</ItemGroup>
 

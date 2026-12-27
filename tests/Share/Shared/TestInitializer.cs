@@ -125,7 +125,7 @@ public static class TestInitializer
     {
         var clusterJsonFile = "TestClusterConfig.json";
 
-        var tempFile = ModifyClientPortAndSaveToTemp.Handle("Config.Json");
+        var tempFile = ModifyClientPortAndSaveToTemp.Handle("Config.json");
 
 
         args = new string[] {

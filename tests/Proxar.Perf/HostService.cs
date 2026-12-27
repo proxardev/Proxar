@@ -29,7 +29,7 @@ namespace Proxar.Perf;
 /// </summary>
 public partial class HostService : ServiceBase
 {
-    private const int RunsPerTier = 3;
+    private const int RunsPerTier = 10;
 
     private BenchConfig _cfg = new();
     private ISweepAxis _axis = null!;
@@ -281,7 +281,7 @@ public partial class HostService : ServiceBase
         var gcDiff = GcSnapshot.Diff(gcStart);
 
 
-        Console.WriteLine($"档位 {tier} 次数 {run} 完成：总耗时 {ElapsedUs(tierStart) / 1000.0:F0}ms，" +
+        Console.WriteLine($"档位 {tier}, 次数 {run} 完成：总耗时 {ElapsedUs(tierStart) / 1000.0:F0}ms，" +
                           $"actor acount {actorCount * 2} , 消息总数 {totalMessages}");
 
         if (!isWarmUp)

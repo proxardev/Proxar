@@ -19,11 +19,9 @@
 
 using Proxar.Core;
 using Proxar.CustomAttribute;
-using Proxar.Logging;
 using Proxar.ServiceCore.Interfaces;
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.Text.Json;
 
 namespace Proxar.ServiceCore;
 
@@ -64,45 +62,6 @@ public class ServiceSequenceResolver : Singleton<ServiceSequenceResolver>
     /// </summary>
     public ServiceSequenceResolver()
     {
-        // 加载框架内置配置
-        LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "Config/ProxarCore/FrameworkServices.json"));
-
-        // 加载业务方配置
-        LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "Config/Business.json"));
-
-        // 3. 支持通过环境变量或配置文件指定额外的目录（可选）
-        var extraPath = Environment.GetEnvironmentVariable("PROXAR_EXTRA_CONFIG_PATH");
-        if (!string.IsNullOrEmpty(extraPath))
-        {
-            LoadFromDirectory(extraPath);
-        }
-    }
-
-    /// <summary>
-    /// 从指定目录加载所有 JSON 配置文件，并将服务名和序列号合并到内部字典中。
-    /// </summary>
-    private void LoadFromDirectory(string jsonFiles)
-    {
-        if (!Directory.Exists(jsonFiles))
-            return;
-
-        try
-        {
-            var json = File.ReadAllText(jsonFiles);
-            var dict = JsonSerializer.Deserialize<Dictionary<string, int>>(json);
-            if (dict != null)
-            {
-                foreach (var kvp in dict)
-                {
-                    _serviceSequences[kvp.Key] = kvp.Value;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            ProxarLogger.Error(ex, $"无法解析配置文件: {jsonFiles}");
-        }
-
     }
 
     /// <summary>
