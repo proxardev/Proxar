@@ -90,12 +90,13 @@ namespace Proxar.Perf;
 ///                          structure (runs per tier, additive columns summed). These
 ///                          all answer "how was it run", so they never go on the
 ///                          environment or reading-hints lines;
-///   last line            = how to READ the axes (units, GC deltas, QPS definition),
+///   last line            = how to READ the axes (units, GC per-run average, QPS definition),
 ///                          plus where exact values live on the combined / control /
 ///                          failures figures.
-/// The GC and failures Y-axis labels also carry the run count, so a standalone panel
-/// is never read as "one run produced this many events". Figure = trend, table = exact
-/// numbers. Machine/runtime/startup facts come from BenchmarkEnvironment.Capture();
+/// The GC and failures panels show the per-run average (summed count / runs) while the
+/// tables keep the summed counts; their Y-axis labels carry the run count, so a standalone
+/// panel is never read as "one run produced this many events". Figure = trend, table =
+/// exact numbers. Machine/runtime/startup facts come from BenchmarkEnvironment.Capture();
 /// only the domain-specific reading hints and the setup tag are assembled here.
 ///
 /// Files written (GC panel skipped when tier data missing / GC all-zero; throughput panel
@@ -217,7 +218,7 @@ public static class RttPlotter
         double PeakQps,
         double PeakMsgps,
         double PeakAtX,
-        long GcCeil,
+        double GcCeil,
         bool HasGc,
         double XMax,
         int Actors,
@@ -507,8 +508,10 @@ public static class RttPlotter
         double step = xs.Length >= 2 ? xs[last] - xs[last - 1] : Math.Max(1, xs[last] / 4);
         double xMax = (xs[last] + step) * 1.08;
 
-        long maxCount = MaxGc(metaByTier, tierOf);
-        long ceil = NiceCeil(maxCount);
+        // GC / failures panels plot the per-run average, so the shared ceiling is
+        // computed on averaged counts; the tables keep the summed integers.
+        double maxAvg = MaxGcAvg(metaByTier, tierOf);
+        double ceil = NiceCeilD(maxAvg);
 
         // Throughput is derived here, not in the benchmark: CSVs keep raw quantities only,
         // so a unit decision (calls vs. messages) never invalidates recorded results.
@@ -563,7 +566,7 @@ public static class RttPlotter
             Col(r => r.Gen0), Col(r => r.Gen1), Col(r => r.Gen2),
             elapsed, calls, messages, actorsOf, fanOutOf,
             qps, msgps, qpsStdDev, hasThroughput, peakIndex, peakQps, peakMsgps, peakAtX,
-            ceil, maxCount > 0, xMax, actorsOf[0], caseMeta, rawP50, rawP99,
+            ceil, maxAvg > 0, xMax, actorsOf[0], caseMeta, rawP50, rawP99,
             Col(r => r.Failures), runs, runCoverage);
     }
 
@@ -591,14 +594,14 @@ public static class RttPlotter
     {
         var series = new List<Series>();
 
-        TryAddGcLine(p, m.Xs, m.Gen0, Grey, MarkerShape.FilledDiamond, "Gen0", m.GcCeil, series);
-        TryAddGcLine(p, m.Xs, m.Gen1, Teal, MarkerShape.FilledSquare, "Gen1", m.GcCeil, series);
-        TryAddGcLine(p, m.Xs, m.Gen2, Magenta, MarkerShape.FilledTriangleUp, "Gen2", m.GcCeil, series);
+        TryAddGcLine(p, m.Xs, AvgPerRun(m.Gen0, m.Runs), Grey, MarkerShape.FilledDiamond, "Gen0", series);
+        TryAddGcLine(p, m.Xs, AvgPerRun(m.Gen1, m.Runs), Teal, MarkerShape.FilledSquare, "Gen1", series);
+        TryAddGcLine(p, m.Xs, AvgPerRun(m.Gen2, m.Runs), Magenta, MarkerShape.FilledTriangleUp, "Gen2", series);
 
         p.Title(compact ? "GC collections"
                         : "GC collections vs. total calls");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
-        StyleAxis(p.Axes.Left, $"Collections in tier ({m.RunsLabel} runs, summed)", 0, m.GcCeil, "N0", null);
+        StyleAxis(p.Axes.Left, $"Collections per run (avg of {m.RunsLabel} runs)", 0, m.GcCeil, "F1", null);
         Finish(p, series, Alignment.UpperLeft, compact);
     }
 
@@ -657,20 +660,21 @@ public static class RttPlotter
         Finish(p, series, Alignment.UpperLeft, compact: false);
     }
 
-    /// <summary>Failures panel: one line, summed over the runs of each tier, on the same X
-    /// positions as every other figure. Only built when at least one tier is non-zero.
-    /// Uses the same AddCurve / StyleAxis / Finish path as the other panels - no new
-    /// ScottPlot API.</summary>
+    /// <summary>Failures panel: one line, averaged per run (summed count / runs), on the
+    /// same X positions as every other figure. Only built when at least one tier is
+    /// non-zero. Uses the same AddCurve / StyleAxis / Finish path as the other panels -
+    /// no new ScottPlot API.</summary>
     private static void FillFailures(Plot p, Model m)
     {
         var series = new List<Series>();
-        series.Add(new Series("Failures", AddCurve(p, m.Xs, m.Failures.Select(v => (double)v).ToArray(),
+        double[] avg = AvgPerRun(m.Failures, m.Runs);
+        series.Add(new Series("Failures", AddCurve(p, m.Xs, avg,
             Magenta, 2.5f, LinePattern.Solid, MarkerShape.FilledCircle, "Failed call-responses")));
 
         p.Title("Failed call-responses vs. total calls");
         StyleAxis(p.Axes.Bottom, XLabel, 0, m.XMax, "G", null);
-        StyleAxis(p.Axes.Left, $"Failures in tier ({m.RunsLabel} runs, summed)", 0,
-                  NiceCeil(m.Failures.Max()), "N0", Magenta);
+        StyleAxis(p.Axes.Left, $"Failures per run (avg of {m.RunsLabel} runs)", 0,
+                  NiceCeilD(avg.Max()), "F1", Magenta);
         Finish(p, series, Alignment.UpperLeft, compact: false);
     }
 
@@ -715,19 +719,25 @@ public static class RttPlotter
         // LabelStyle has no NumericFormatString in this build -> use the tick generator's
         // label formatter so the separator never comes from the machine culture (de-DE
         // would otherwise render "1.000.000"). Modes: "N0" (thousands separators),
-        // "G" (plain integer), "M" (compact 1.5M / 250k for large throughput axes).
+        // "G" (plain integer), "M" (compact 1.5M / 250k for large throughput axes),
+        // "F1" (one decimal, fractional ticks KEPT - for per-run average axes).
         //
         // On small ranges (GC axis 0..5) NumericAutomatic emits minor ticks at 0.5, 1.5,
         // 2.5 ... Formatting those with "N0" rounds them to the SAME integer as the
         // neighbouring major tick, so every label is painted twice at slightly offset
-        // positions - the "5,5 / 4,4 / 3,3 ..." duplication on the GC panel. Suppress
-        // fractional ticks entirely; wide ranges (latency, steps of 50) are unaffected.
+        // positions - the "5,5 / 4,4 / 3,3 ..." duplication on the GC panel. Integer
+        // modes therefore suppress fractional ticks entirely; wide ranges (latency,
+        // steps of 50) are unaffected. "F1" is the deliberate exception: average counts
+        // are legitimately fractional (e.g. 0.7 Gen2 per run), so those ticks must be
+        // labelled rather than dropped.
         if (axis.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic num)
         {
             bool general = numericFormat == "G";
             bool compact = numericFormat == "M";
+            bool oneDecimal = numericFormat == "F1";
             num.LabelFormatter = pos =>
             {
+                if (oneDecimal) return pos.ToString("F1", Fmt);
                 double rounded = Math.Round(pos);
                 if (Math.Abs(pos - rounded) > 1e-6) return string.Empty;
                 return general ? rounded.ToString(Fmt)
@@ -739,14 +749,20 @@ public static class RttPlotter
         if (max.HasValue) axis.Max = max.Value;
     }
 
+    /// <summary>Arithmetic mean per run of a summed event count: Σ count / runs of that tier.
+    /// Dividing by EACH tier's own run count (not a global constant) keeps the figure correct
+    /// when a tier is short a run. The tables keep the summed integers as the exact values.</summary>
+    private static double[] AvgPerRun(long[] sums, int[] runs)
+        => sums.Select((v, i) => runs[i] > 0 ? v / (double)runs[i] : 0).ToArray();
+
     /// <summary>Adds the GC line only if the series has at least one non-zero point (an all-zero
     /// series would produce a flat line at 0 that only clutters the figure).</summary>
-    private static void TryAddGcLine(Plot plot, double[] xs, long[] values, string hex, MarkerShape marker,
-                                     string name, long ceil, List<Series> series)
+    private static void TryAddGcLine(Plot plot, double[] xs, double[] values, string hex, MarkerShape marker,
+                                     string name, List<Series> series)
     {
         if (values.All(v => v <= 0)) return;
 
-        var sc = plot.Add.Scatter(xs, values.Select(v => (double)v).ToArray());
+        var sc = plot.Add.Scatter(xs, values);
         sc.Axes.YAxis = plot.Axes.Left;
         sc.Color = Color.FromHex(hex);
         sc.LineWidth = 2.2f;
@@ -756,13 +772,16 @@ public static class RttPlotter
         series.Add(new Series(name, sc));
     }
 
-    private static long MaxGc(Dictionary<int, MetaRow> map, int[] tierOf)
+    /// <summary>Highest per-run average across the three Gen series; used for the shared
+    /// GC Y-axis ceiling. Returns 0 only when no GC happened at all.</summary>
+    private static double MaxGcAvg(Dictionary<int, MetaRow> map, int[] tierOf)
     {
-        long max = 1;
+        double max = 0;
         foreach (var t in tierOf)
         {
             if (!map.TryGetValue(t, out var g)) continue;
-            max = Math.Max(max, Math.Max(g.Gen0, Math.Max(g.Gen1, g.Gen2)));
+            double n = Math.Max(1, g.Runs);
+            max = Math.Max(max, Math.Max(g.Gen0 / n, Math.Max(g.Gen1 / n, g.Gen2 / n)));
         }
         return max;
     }
@@ -975,7 +994,8 @@ public static class RttPlotter
         sb.AppendLine();
         sb.AppendLine("`actorcount` in the tier CSV is the pair count, not the physical actor count; " +
                       "the `pairs` column in the tables below repeats it. Load, elapsed_ns, Gen* " +
-                      "and failures columns are summed over every run of the tier.");
+                      "and failures columns in the tables are summed over every run of the tier; " +
+                      "the GC and failures figures show the per-run average (summed count / runs).");
         sb.AppendLine();
         return sb.ToString();
     }
@@ -985,7 +1005,7 @@ public static class RttPlotter
     private static string ReadingLine(Model m, string stem, bool wide)
     {
         string s = "P50/P99: round-trip latency (ms)  ·  " +
-                   (m.HasGc ? "GC: per-tier deltas" : "GC: tier data unavailable");
+                   (m.HasGc ? "GC: avg per run" : "GC: tier data unavailable");
         s += m.HasThroughput
             ? "  ·  QPS: calls/s from tier elapsed_ns (1 call-response = 2 messages)"
             : "  ·  QPS: elapsed_ns unavailable";
@@ -1004,19 +1024,19 @@ public static class RttPlotter
     /// <summary>Last footnote line for the failures figure: short, like the control
     /// overlay's, so it cannot be cut off on the 1500-wide canvas.</summary>
     private static string FailureReadingLine(string stem)
-        => "Failures: failed call-responses per tier, summed over runs" +
+        => "Failures: failed call-responses per run (avg over runs)" +
            $"  ·  exact values: {stem}_data.csv / {stem}_data.md";
 
-    /// <summary>One line in the empty top-right margin of the failures figure: total
-    /// failures and the worst tier. Exact per-tier counts live in the data tables.</summary>
+    /// <summary>One line in the empty top-right margin of the failures figure: the worst
+    /// per-run average and its tier. Summed per-tier counts live in the data tables.</summary>
     private static string FailureNote(Model m)
     {
-        long total = m.Failures.Sum();
+        double[] avg = AvgPerRun(m.Failures, m.Runs);
         int worst = 0;
         for (int i = 1; i < m.Count; i++)
-            if (m.Failures[i] > m.Failures[worst]) worst = i;
-        return "Failures: " + total.ToString("N0", Fmt) + " total  ·  peak " +
-               m.Failures[worst].ToString("N0", Fmt) + " @ " +
+            if (avg[i] > avg[worst]) worst = i;
+        return "Failures: " + avg[worst].ToString("F1", Fmt) + " per run (max)  ·  tier " +
+               m.TierOf[worst].ToString(Fmt) + " @ " +
                m.Xs[worst].ToString("N0", Fmt) + " calls";
     }
 
@@ -1167,6 +1187,12 @@ public static class RttPlotter
     private static double DeltaPct(double hist, double raw)
         => raw <= 0 ? 0 : (hist - raw) / raw * 100.0;
 
+    /// <summary>Relative spread of the per-run QPS at one tier, in percent, against the
+    /// summed (aggregate) QPS. Approximate by design: the strict denominator would be
+    /// the arithmetic mean of the per-run rates, which is not materialized in the outputs.</summary>
+    private static double SpreadPct(Model m, int i)
+        => m.Qps[i] > 0 ? m.QpsStdDev[i] / m.Qps[i] * 100.0 : 0;
+
     /// <summary>Writes the exact per-tier values as a CSV and a Markdown table.
     /// Keeps the figure free of per-point labels while still giving every (x, y) out.
     /// "failures" is always a per-tier column plus a "## Failures" summary, even when
@@ -1193,11 +1219,11 @@ public static class RttPlotter
         csv.AppendLine("tier,runs,calls,messages,pairs,fanout,elapsed_ms,p50_ms,p99_ms,qps,qps_stddev,msgps,gen0,gen1,gen2,failures" + headSuffix + cmpHeader);
         md.AppendLine($"# Per-tier data  ·  {stem}");
         md.AppendLine();
-        md.AppendLine(ConditionsLine(env));
-        string caseLine = CaseLine(m.Case, m);
-        if (caseLine.Length > 0) md.AppendLine(caseLine);
-        md.AppendLine(ReadingLine(m, stem, wide: false));
-        md.AppendLine();
+        // No SVG footnote copy here: Conditions / Setup / reading hints already live in
+        // the Environment table, Actor and load model, Run configuration, the per-tier
+        // column headers and the peak reading note as structured Markdown. The three-line
+        // caption is built for the figure canvas only (AppendFooter), where it must travel
+        // with a standalone SVG; repeating it as prose would render as one merged paragraph.
         md.Append(env.ToMarkdown());                 // full detail that the footnote cannot hold, as a 2-column table
         md.AppendLine();
         md.Append(ActorModelSection(m));
@@ -1219,12 +1245,17 @@ public static class RttPlotter
             md.AppendLine("| Metric | Value |");
             md.AppendLine("|---|---:|");
             md.AppendLine($"| Peak QPS | {peak.Q} calls/s |");
-            md.AppendLine($"| QPS StdDev (per-run) | {m.QpsStdDev[m.PeakIndex].ToString("N0", Fmt)} calls/s |");
+            md.AppendLine($"| QPS StdDev (per-run) | {m.QpsStdDev[m.PeakIndex].ToString("N0", Fmt)} calls/s (≈{SpreadPct(m, m.PeakIndex).ToString("F0", Fmt)}% of QPS) |");
             md.AppendLine($"| Peak messages/s | {peak.M} msg/s |");
             md.AppendLine($"| At total calls | {m.PeakAtX.ToString("N0", Fmt)} calls |");
             md.AppendLine($"| At total messages | {m.Messages[m.PeakIndex].ToString("N0", Fmt)} messages |");
             md.AppendLine($"| Tier | {m.TierOf[m.PeakIndex]} |");
             md.AppendLine($"| Elapsed | {(m.ElapsedNs[m.PeakIndex] / 1e6).ToString("F3", Fmt)} ms |");
+            md.AppendLine();
+            md.AppendLine("Reading: QPS StdDev is the sample standard deviation of per-run throughput; " +
+                          "the percentage in parentheses is the approximate spread relative to the summed QPS.");
+            md.AppendLine("Gaps smaller than the spread are not treated as differences. Data from a single " +
+                          $"independent process with {m.RunsLabel} runs per tier; compare only within the same machine and run.");
             md.AppendLine();
         }
 
@@ -1251,8 +1282,9 @@ public static class RttPlotter
             md.AppendLine($"| Runs per tier | {m.RunsLabel} |");
             md.AppendLine($"| Failure rate | {rate} |");
             md.AppendLine();
-            md.AppendLine("Counts are summed over every run of the tier, the same window as " +
-                          "the summed elapsed_ns / Gen* columns.");
+            md.AppendLine("Counts in this table are summed over every run of the tier, the same " +
+                          "window as the summed elapsed_ns / Gen* columns; the failures figure " +
+                          "shows the per-run average.");
             md.AppendLine();
         }
 
@@ -1298,7 +1330,7 @@ public static class RttPlotter
 
         md.AppendLine("## Per-tier values");        // separates the Markdown tables explicitly
         md.AppendLine();
-        md.AppendLine("| tier | Runs (count) | Total calls | Total messages | Pairs (actor pairs) | Fanout (calls/pair) | Elapsed (ms) | P50 (ms) | P99 (ms) | QPS (calls/s) | QPS StdDev (per-run, calls/s) | Msg/s | Gen0 | Gen1 | Gen2 | Failures |" + cmpMdHead);
+        md.AppendLine("| tier | Runs (count) | Total calls | Total messages | Pairs (actor pairs) | Fanout (calls/pair) | Elapsed (ms) | P50 (ms) | P99 (ms) | QPS (calls/s) | QPS spread (per-run, %) | Msg/s | Gen0 | Gen1 | Gen2 | Failures |" + cmpMdHead);
         md.AppendLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + cmpMdRule);
 
         for (int i = 0; i < m.Count; i++)
@@ -1333,7 +1365,7 @@ public static class RttPlotter
 
             md.AppendLine($"| {m.TierOf[i]} | {m.Runs[i]} | {calls.ToString("N0", Fmt)} | {msgs.ToString("N0", Fmt)} | " +
                           $"{m.ActorsOf[i]} | {m.FanOutOf[i]} | {elapsed} | {p50} | {p99} | " +
-                          $"{n0.Q} | {m.QpsStdDev[i].ToString("N0", Fmt)} | {n0.M} | " +
+                          $"{n0.Q} | {SpreadPct(m, i).ToString("F1", Fmt)} | {n0.M} | " +
                           $"{m.Gen0[i]} | {m.Gen1[i]} | {m.Gen2[i]} | {m.Failures[i]} |" + mdCmp);
         }
 
@@ -1413,14 +1445,17 @@ public static class RttPlotter
         return v.ToString(Fmt);
     }
 
-    /// <summary>Rounds up to 1/2/2.5/5 × 10^n so axis tops land on readable ticks.</summary>
-    private static long NiceCeil(long v)
+    /// <summary>Rounds up to 1/2/2.5/5 × 10^n so axis tops land on readable ticks.
+    /// Double-valued because the GC / failures panels now plot per-run averages;
+    /// n * 10^exp >= v always holds (n >= f), so no Ceiling is needed (which would
+    /// otherwise destroy the 2.5 step).</summary>
+    private static double NiceCeilD(double v)
     {
         if (v <= 0) return 1;
         double exp = Math.Floor(Math.Log10(v));
         double f = v / Math.Pow(10, exp);
         double n = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
-        return (long)Math.Ceiling(n * Math.Pow(10, exp));
+        return n * Math.Pow(10, exp);
     }
 
     private static long Lookup(Dictionary<int, MetaRow> map, int tier, Func<MetaRow, long> pick)

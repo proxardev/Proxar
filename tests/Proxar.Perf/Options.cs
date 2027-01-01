@@ -38,6 +38,7 @@ internal sealed class Options
     public int? FanOutStart { get; private set; }
     public int? FanOutStep { get; private set; }
     public int? FanOutTiers { get; private set; }
+    public int TierRuns { get; private set; } = 10;
 
     public static Options Instance = null!;
 
@@ -69,6 +70,7 @@ internal sealed class Options
                 case "payload": o.PayloadBytes = int.Parse(val, CultureInfo.InvariantCulture); break;
                 case "actors": o.Actors = int.Parse(val, CultureInfo.InvariantCulture); break;
                 case "fanout": o.FanOut = int.Parse(val, CultureInfo.InvariantCulture); break;
+                case "tier-runs": o.TierRuns = int.Parse(val, CultureInfo.InvariantCulture); break;
                 case "fanout-start": o.FanOutStart = int.Parse(val, CultureInfo.InvariantCulture); break;
                 case "fanout-step": o.FanOutStep = int.Parse(val, CultureInfo.InvariantCulture); break;
                 case "fanout-tiers": o.FanOutTiers = int.Parse(val, CultureInfo.InvariantCulture); break;
@@ -153,14 +155,14 @@ internal sealed class Options
                 // 并已应用 Fator；这里只补齐 actor 列并组装轴对象，不再二次缩放。
                 var fanOutList = FanOutList!;
                 var actorList = Fill(Actors, fanOutList.Count);
-                return new ListAxis("fanout", fanOutList, actorList);
+                return new ListAxis("fanout", fanOutList, actorList, TierRuns);
 
             case "scale":
                 // 规模图：固定 fan-out，actor 数量递增
                 return new ListAxis(
                     "actor-scale",
                     Fill(FanOut, (ActorList ?? new List<int> { 1000, 5000, 10000, 20000 }).Count),
-                    ActorList ?? new List<int> { 1000, 5000, 10000, 20000 });
+                    ActorList ?? new List<int> { 1000, 5000, 10000, 20000 }, TierRuns);
 
             //case "payload":
             //    // 负载图：由 PayloadSweepHost 处理，这里退化为单档

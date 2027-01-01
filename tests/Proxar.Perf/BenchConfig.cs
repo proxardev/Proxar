@@ -43,4 +43,6 @@ public interface ISweepAxis
 
     /// <summary>被测 actor 数量。</summary>
     IEnumerator<int> GetActorCounts();
+
+    int TierRuns { get; }
 }

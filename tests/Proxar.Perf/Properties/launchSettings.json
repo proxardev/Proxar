@@ -10,31 +10,31 @@
     },
     "8-2000步进-0payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=8\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=8"
+      "commandLineArgs": "--scenario=fanout --actors=8\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=8"
     },
     "16-2000步进-0payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4"
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=4"
     },
     "64-2000步进-0payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=64\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=1"
+      "commandLineArgs": "--scenario=fanout --actors=64\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=1"
     },
     "16-2000步进-32payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=32"
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=4\r\n--payload=32"
     },
     "16-2000步进-128payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=128"
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=4\r\n--payload=128"
     },
     "16-2000步进-256payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=256"
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=4\r\n--payload=256"
     },
     "16-2000步进-1024payload": {
       "commandName": "Project",
-      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60\r\n--fator=4\r\n--payload=1024"
+      "commandLineArgs": "--scenario=fanout --actors=16\r\n--fanout-start=2000 --fanout-step=2000 --fanout-tiers=60 --tier-runs=10\r\n--fator=4\r\n--payload=1024"
     }
   }
 }

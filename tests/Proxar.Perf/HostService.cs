@@ -29,7 +29,6 @@ namespace Proxar.Perf;
 /// </summary>
 public partial class HostService : ServiceBase
 {
-    private const int RunsPerTier = 10;
 
     private BenchConfig _cfg = new();
     private ISweepAxis _axis = null!;
@@ -136,7 +135,7 @@ public partial class HostService : ServiceBase
             tierCount++;
         }
 
-        int rowCount = tierCount * RunsPerTier;
+        int rowCount = tierCount * _axis.TierRuns;
         callHistCosts = new List<int>[rowCount];
         for (int i = 0; i < rowCount; i++)
         {
@@ -246,7 +245,7 @@ public partial class HostService : ServiceBase
 
     private async ZFTask RunTier(int tier, int fanOut, int actorCount, ResultWriter? w)
     {
-        for (int i = 0; i < RunsPerTier; i++)
+        for (int i = 0; i < _axis.TierRuns; i++)
         {
             await this.RunTier(tier, i + 1, fanOut, actorCount, w);
         }

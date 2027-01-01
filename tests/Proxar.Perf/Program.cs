@@ -69,15 +69,28 @@ public sealed class ListAxis : ISweepAxis
 {
     private readonly IReadOnlyList<int> _fanOuts;
     private readonly IReadOnlyList<int> _actorCounts;
+    private int tierRuns = 0;
 
-    public ListAxis(string name, IReadOnlyList<int> fanOuts, IReadOnlyList<int> actorCounts)
+    public int TierRuns => tierRuns;
+
+    public ListAxis(string name, IReadOnlyList<int> fanOuts, IReadOnlyList<int> actorCounts, int tierRuns)
     {
-        if (fanOuts.Count == 0) throw new ArgumentException("fanOuts 不能为空", nameof(fanOuts));
+        if (fanOuts.Count == 0)
+        {
+            throw new ArgumentException("fanOuts 不能为空", nameof(fanOuts));
+        }
         if (actorCounts.Count != fanOuts.Count)
+        {
             throw new ArgumentException("actorCounts 与 fanOuts 长度必须一致", nameof(actorCounts));
+        }
+        if (tierRuns <= 0)
+        {
+            throw new ArgumentException("tierRuns 必须 >= 1", nameof(tierRuns));
+        }
 
         _fanOuts = fanOuts;
         _actorCounts = actorCounts;
+        this.tierRuns = tierRuns;
     }
     public IEnumerator<int> GetFanOuts() => _fanOuts.GetEnumerator();
     public IEnumerator<int> GetActorCounts() => _actorCounts.GetEnumerator();
